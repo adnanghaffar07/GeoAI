@@ -89,6 +89,14 @@ ALTER TABLE section_static ADD COLUMN IF NOT EXISTS rutting_in real;        -- i
 ALTER TABLE section_static ADD COLUMN IF NOT EXISTS hpms_aadt integer;      -- vehicles per day (HPMS)
 ALTER TABLE section_static ADD COLUMN IF NOT EXISTS hpms_trucks integer;    -- single-unit + combination trucks per day
 ALTER TABLE section_static ADD COLUMN IF NOT EXISTS hpms_year smallint;
+ALTER TABLE section_static ADD COLUMN IF NOT EXISTS pavement_pci real;          -- 0-100, 100 = best (a city's own survey)
+ALTER TABLE section_static ADD COLUMN IF NOT EXISTS pavement_pci_year smallint;
+CREATE TABLE IF NOT EXISTS pci_lines (
+    id serial PRIMARY KEY,
+    pci real NOT NULL, survey_year smallint,
+    geom geometry(LineString, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pci_lines_geog_idx ON pci_lines USING gist ((geom::geography));
 CREATE TABLE IF NOT EXISTS hpms_lines (
     id serial PRIMARY KEY,
     iri real, cracking_pct real, rutting_in real, aadt integer, trucks integer,
@@ -96,6 +104,27 @@ CREATE TABLE IF NOT EXISTS hpms_lines (
 );
 CREATE INDEX IF NOT EXISTS hpms_lines_geog_idx ON hpms_lines USING gist ((geom::geography));
 """
+
+
+def pci_rows(data: dict[str, Any], cfg: dict[str, Any]) -> tuple[list[tuple], int]:
+    """(pci, survey year, geometry) per surveyed road piece, and how many pieces were skipped (no shape, or a score outside 0-100)."""
+    rows, skipped = [], 0
+    for feature in data.get("features", []):
+        props = feature.get("properties") or {}
+        try:
+            value = float(props.get(cfg["pci_field"]))
+        except (TypeError, ValueError):
+            skipped += 1
+            continue
+        if not feature.get("geometry") or not 0 <= value <= 100:
+            skipped += 1
+            continue
+        try:
+            year = int(props.get(cfg.get("year_field", "")))
+        except (TypeError, ValueError):
+            year = None
+        rows.append((value, year, json.dumps(feature["geometry"])))
+    return rows, skipped
 
 
 def ensure_hpms_columns(conn: psycopg.Connection) -> None:
@@ -399,6 +428,27 @@ def load_static(conn: psycopg.Connection, raw_dir: Path, src: dict[str, Any], se
     hpms_used = load_hpms(conn, raw_dir, src, stats)
     if hpms_used:
         used["hpms"] = hpms_used
+
+    # A city's own pavement survey (Fayetteville PCI): the nearest matching piece; shown as background information only
+    path = raw_dir / "pavement_pci.geojson"
+    if path.exists() and "pavement_pci" in src:
+        ensure_hpms_columns(conn)
+        conn.execute("TRUNCATE pci_lines")
+        conn.execute("UPDATE section_static SET pavement_pci = NULL, pavement_pci_year = NULL")
+        rows, skipped = pci_rows(json.loads(path.read_text(encoding="utf-8")), src["pavement_pci"])
+        insert_lines(conn, "pci_lines", ["pci", "survey_year"], rows)
+        sql = MATCH_SQL.format(table="pci_lines", columns="l.pci, l.survey_year")
+        conn.execute(
+            "UPDATE section_static t SET pavement_pci = x.pci, pavement_pci_year = x.survey_year "  # noqa: S608
+            f"FROM (SELECT DISTINCT ON (section_id) * FROM ({sql}) q ORDER BY section_id, distance_m) x "
+            "WHERE x.section_id = t.section_id",
+            params,
+        )
+        matched = conn.execute("SELECT count(*) FROM section_static WHERE pavement_pci IS NOT NULL").fetchone()[0]
+        stats["pavement_pci.pieces"] = len(rows)
+        stats["pavement_pci.skipped"] = skipped
+        stats["pavement_pci.sections_matched"] = matched
+        used["pavement_pci"] = {"pieces": len(rows), "skipped": skipped, "sections_matched": matched}
 
     # Bus routes (Chicago: CTA): how many different routes run along the section
     path = raw_dir / "bus_routes.geojson"

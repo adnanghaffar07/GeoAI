@@ -1,0 +1,32 @@
+# Area: City of Fayetteville, Arkansas (Washington County, Northwest Arkansas). Level 1 (risk factors) only. Added 2026-11-30.
+# No pothole history found (checked 2026-11-30). The city does publish street pavement condition on its map server
+# (maps.fayetteville-ar.gov, Engineering/Pavement_Management: "Current PCI" 2,454 segments). Used below as background information.
+name: City of Fayetteville
+schema: fayetteville_ar
+level: 1
+# projected_crs is worked out from the area's centre (NAD83 / UTM zone 15N here)
+
+boundary:
+  osm_relation_filter: '["boundary"="administrative"]["admin_level"="8"]["name"="Fayetteville"]'
+  osm_within_filter: '["boundary"="administrative"]["admin_level"="4"]["name"="Arkansas"]'
+
+weather_stations: auto
+
+# Bus routes: Ozark Regional Transit's public GTFS feed (routes + shapes; listed active in the Mobility Database 2026-11-30).
+# The feed's licence is not stated on the feed address, so it is used for research like the Illinois traffic counts.
+bus_routes:
+  gtfs_url: https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip
+  route_fields: [route]
+  name_fields: [name]
+  licence: Ozark Regional Transit public GTFS feed (no licence stated on the feed; checked 2026-11-30), research use
+
+# Pavement condition score (PCI, 0-100, 100 = best), the city's own survey (layer 25, year 2026). Owner decision 2026-11-30:
+# shown as background information only (never a warning), because it was never tested against pothole reports.
+pavement_pci:
+  base_url: https://maps.fayetteville-ar.gov/server/rest/services/Engineering/Pavement_Management/MapServer
+  layers: {25: Current PCI}
+  out_fields: [OBJECTID, MD_CLAS_TY, MD_PRE_PCI, MD_LENGTH, YEAR]
+  page_size: 1000
+  pci_field: MD_PRE_PCI
+  year_field: YEAR
+  licence: City of Fayetteville map server; no licence or terms stated on the service (checked 2026-11-30). Research use.

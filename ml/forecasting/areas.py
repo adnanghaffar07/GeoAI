@@ -100,7 +100,7 @@ def sources_for(key: str, national: dict[str, Any] | None = None, areas_dir: Pat
     src["boundary"] = boundary
     src["osm"] = dict(src["osm"], **{k: v for k, v in boundary.items() if k.startswith("osm_")})
     for name in ("bbox", "portal", "potholes_historical", "potholes_current", "system_switch_date", "districts",
-                 "bus_routes", "cook_county_pci", "snow_station", "city_potholes"):  # fmt: skip
+                 "bus_routes", "cook_county_pci", "pavement_pci", "snow_station", "city_potholes"):  # fmt: skip
         if name in area:
             src[name] = area[name]
     if "projected_crs" in area:
@@ -122,7 +122,8 @@ def sources_for(key: str, national: dict[str, Any] | None = None, areas_dir: Pat
             src[name] = value
     if src["level"] == 2 and not ("potholes_historical" in src or "potholes_current" in src):
         raise SystemExit(f"Area {key} says level 2 but has no pothole history in its area file.")
-    if any(k in src for k in ("potholes_historical", "potholes_current", "districts", "bus_routes")) and "portal" not in src:
+    portal_bus_routes = "bus_routes" in src and not src["bus_routes"].get("gtfs_url")  # a GTFS feed needs no city portal
+    if (any(k in src for k in ("potholes_historical", "potholes_current", "districts")) or portal_bus_routes) and "portal" not in src:
         raise SystemExit(f"Area {key}: city datasets need a `portal` (the city's open data site) in the area file.")
     if "districts" not in src and not any(k in boundary for k in ("osm_relation_filter", "geojson_file")):
         raise SystemExit(

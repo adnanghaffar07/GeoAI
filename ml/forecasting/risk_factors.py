@@ -42,9 +42,13 @@ FACTORS: dict[str, tuple[str, str, str]] = {
     "road_roughness": ("Road roughness (IRI, inches per mile: high = over 170, medium = 95-170)", "in/mi", "fixed"),
     "cracking": ("Cracking (% of the lane: high = over 20%, medium = 5-20%)", "%", "fixed"),
     "rutting": ("Rutting (inches: high = over 0.40, medium = 0.20-0.40)", "in", "fixed"),
+    # A city's own pavement survey (Fayetteville). Lower is worse. Never tested against pothole reports: information only.
+    "pavement_pci": ("Pavement condition score (PCI, 0-100, city survey: high = under 40, medium = 40-70)", "PCI", "fixed"),
 }
 # FHWA limits: (medium from, high above)
-MEASURED_LIMITS = {"road_roughness": (95.0, 170.0), "cracking": (5.0, 20.0), "rutting": (0.20, 0.40)}
+MEASURED_LIMITS = {"road_roughness": (95.0, 170.0), "cracking": (5.0, 20.0), "rutting": (0.20, 0.40), "pavement_pci": (70.0, 40.0)}
+# pavement_pci is the odd one: LOWER is worse (medium up to 70, high below 40), set in level_of. Standard PCI bands, not drafted from Chicago.
+INFORMATION_ONLY = ["pavement_pci"]  # always shown as background information, whatever the approved cut-offs file lists
 WEATHER_FACTORS = ["freeze_thaw_14d", "below_freezing_days_30d", "heavy_rain_days_30d", "snow_mm_30d"]
 WINTER_ONLY = {"freeze_thaw_14d", "below_freezing_days_30d", "snow_mm_30d"}  # cut-offs measured on Nov-Apr Mondays
 
@@ -64,6 +68,9 @@ def level_of(name: str, value: float | None, cutoffs: dict[str, Any]) -> str:
             return "missing" if int(value) == 0 else {4: "high", 3: "medium"}.get(int(value), "low")
         if name == "bus_routes":
             return "high" if value >= 2 else "medium" if value >= 1 else "low"
+        if name == "pavement_pci":
+            medium, high = MEASURED_LIMITS[name]
+            return "high" if value < high else "medium" if value <= medium else "low"
         if name in MEASURED_LIMITS:
             medium, high = MEASURED_LIMITS[name]
             return "high" if value > high else "medium" if value >= medium else "low"
@@ -230,7 +237,7 @@ def write_cutoffs_draft(cutoffs: dict[str, Any], evidence: list[dict[str, Any]],
 
 SECTIONS_SQL = """
 SELECT s.section_id, s.highway, s.length_m, t.low_spot_m, t.slope_pct, t.flood_1pct, t.flood_02pct, t.aadt, t.hcv_aadt,
-       t.bus_routes, t.iri, t.cracking_pct, t.rutting_in, t.hpms_aadt, t.hpms_trucks,
+       t.bus_routes, t.iri, t.cracking_pct, t.rutting_in, t.hpms_aadt, t.hpms_trucks, t.pavement_pci,
        (SELECT w.station_id FROM weather_stations w
         ORDER BY ST_Distance(w.geom::geography, ST_LineInterpolatePoint(s.geom, 0.5)::geography, false), w.station_id LIMIT 1)
 FROM road_sections s LEFT JOIN section_static t USING (section_id)
@@ -302,7 +309,7 @@ def compute(
     weather = weather_at(conn, stations, as_of) if stations else {}
     snow_station = src.get("snow_station")
     rows: list[tuple] = []
-    for section_id, _highway, _length, low, slope, f1, f02, aadt, hcv, bus, iri, crack, rut, h_aadt, h_trucks, station in sections:
+    for section_id, _highway, _length, low, slope, f1, f02, aadt, hcv, bus, iri, crack, rut, h_aadt, h_trucks, pci, station in sections:
         bridge = (slope is not None and slope > 10) or (low is not None and abs(low) > 5)  # same rule as F2
         w = weather.get(station, {})
         values = {
@@ -323,7 +330,7 @@ def compute(
             "bus_routes": None if bus is None else float(bus),
         }
         # Measured condition only where HPMS measured it (most side streets are not measured: no row, not "missing")
-        for name, value in (("road_roughness", iri), ("cracking", crack), ("rutting", rut)):
+        for name, value in (("road_roughness", iri), ("cracking", crack), ("rutting", rut), ("pavement_pci", pci)):
             if value is not None:
                 values[name] = value
         for name, value in values.items():
@@ -383,15 +390,15 @@ def report_markdown(
         "|---|---|---|---|---|",
     ]
     for name, c in counts.items():
-        if name not in background:
+        if name not in background and name not in INFORMATION_ONLY:
             lines.append(f"| {FACTORS[name][0]} | {c['high']:,} | {c['medium']:,} | {c['low']:,} | {_not_measured(c, info):,} |")
     if background:
         lines += [
             "",
             "## Background information (no link to more reports found in Chicago; shown without a warning)",
             "",
-            "Useful local facts, but in Chicago's data these were not followed by more pothole reports, so they are not "
-            "treated as warnings. Counts of road sections in the upper / middle / lower group:",
+            "Useful local facts. Either Chicago's data showed no link to more pothole reports, or the fact was never tested "
+            "against reports (pavement score), so none is treated as a warning. Counts of road sections in the upper / middle / lower group:",
             "",
             "| Fact | Upper | Middle | Lower | Missing |",
             "|---|---|---|---|---|",
@@ -406,7 +413,8 @@ def report_markdown(
 def run(conn: psycopg.Connection, src: dict[str, Any], cfg: dict[str, Any], reports_dir: Path, extra: list[str] | None = None) -> Path:
     data = read_cutoffs()
     background = list(data.get("background", []))
-    rows, info = compute(conn, src, cfg, data["cutoffs"], background=background)
+    rows, info = compute(conn, src, cfg, data["cutoffs"], background=background + [n for n in INFORMATION_ONLY if n not in background])
+    background += [n for n in INFORMATION_ONLY if n not in background and any(r[2] == n for r in rows)]  # only where measured
     save(conn, rows)
     counts = summary_table(rows)
     reports_dir.mkdir(parents=True, exist_ok=True)

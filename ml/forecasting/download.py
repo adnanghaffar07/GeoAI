@@ -722,7 +722,19 @@ def plan_downloads(src: dict[str, Any], rules: dict[str, Any]) -> list[dict[str,
                 "licence": src["soils"]["licence"],
             }
         )
-    if "bus_routes" in src:
+    if "bus_routes" in src and src["bus_routes"].get("gtfs_url"):
+        # a transit agency's GTFS feed (zip): turned into the same route lines the city portal files have
+        jobs.append(
+            {
+                "name": "bus_routes",
+                "file": "bus_routes.geojson",
+                "kind": "gtfs",
+                "portal": False,
+                "url": src["bus_routes"]["gtfs_url"],
+                "licence": src["bus_routes"]["licence"],
+            }
+        )
+    elif "bus_routes" in src:
         jobs.append(
             {
                 "name": "bus_routes",
@@ -731,6 +743,19 @@ def plan_downloads(src: dict[str, Any], rules: dict[str, Any]) -> list[dict[str,
                 "portal": True,
                 "url": f"{portal['base_url']}/resource/{src['bus_routes']['dataset_id']}.geojson?$limit=5000",
                 "licence": portal["licence"],
+            }
+        )
+    city_pci = src.get("pavement_pci")
+    if city_pci:
+        jobs.append(
+            {
+                "name": "pavement_pci",
+                "file": "pavement_pci.geojson",
+                "kind": "arcgis",
+                "config": "pavement_pci",
+                "portal": False,
+                "url": city_pci["base_url"],
+                "licence": city_pci["licence"],
             }
         )
     pci = src.get("cook_county_pci")
@@ -863,6 +888,19 @@ def run_job(
     if job["kind"] == "soils":
         cfg = src["soils"]
         return download_sda_soils(session, url=cfg["url"], bbox=src["bbox"], tile_deg=cfg["tile_deg"], out_path=out_path, sleep=sleep)
+    if job["kind"] == "gtfs":
+        from forecasting.gtfs import gtfs_routes_geojson
+
+        zip_path = out_path.with_name(out_path.stem + "_gtfs.zip")
+        download_file(session, job["url"], zip_path, sleep=sleep)
+        try:
+            data = gtfs_routes_geojson(zip_path)
+        except Exception as error:  # noqa: BLE001  (a missing file in the feed, a bad zip, or a malformed table)
+            raise SourceChangedError(f"The GTFS feed {job['url']} cannot be used: {error}") from error
+        tmp_path = out_path.with_suffix(".part")
+        tmp_path.write_text(json.dumps(data), encoding="utf-8")
+        tmp_path.replace(out_path)
+        return len(data["features"])
     if job["kind"] == "overpass":
         query = job["query"]
         if query is None:  # a GeoJSON boundary: roads in its box (those outside the shape are removed at load)

@@ -1,0 +1,190 @@
+{
+  "area": "little_rock",
+  "name": "City of Little Rock",
+  "level": 1,
+  "schema": "little_rock",
+  "map_zone": "EPSG:26915",
+  "box": {
+    "min_lon": -92.5266,
+    "min_lat": 34.6207,
+    "max_lon": -92.1457,
+    "max_lat": 34.8268
+  },
+  "area_km2": 318.7,
+  "osm_extract": "2026-11-30T14:48:49Z",
+  "sections_before_boundary_cut": 23453,
+  "km_before_boundary_cut": 2061.2,
+  "weather": {
+    "stations": [
+      {
+        "id": "USW00013963",
+        "name": "Little Rock Ap Adams Fld",
+        "lat": 34.7272,
+        "lon": -92.2358
+      },
+      {
+        "id": "USW00003952",
+        "name": "Little Rock",
+        "lat": 34.8364,
+        "lon": -92.2622
+      },
+      {
+        "id": "USC00030582",
+        "name": "Benton",
+        "lat": 34.5681,
+        "lon": -92.6006
+      }
+    ],
+    "snow_station": "USW00013963",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 7,
+      "measured": [
+        {
+          "id": "USW00013963",
+          "lat": 34.7272,
+          "lon": -92.2358,
+          "state": "AR",
+          "name": "LITTLE ROCK AP ADAMS FLD",
+          "distance_km": 0.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 1.0,
+            "rain": 1.0,
+            "snow": 1.0
+          },
+          "file_sha256": "d152aeafdcc9690a04e3a91985f1a90f4ebb73a03688f102711e3e514a33bfb0"
+        },
+        {
+          "id": "USW00003952",
+          "lat": 34.8364,
+          "lon": -92.2622,
+          "state": "AR",
+          "name": "LITTLE ROCK",
+          "distance_km": 1.1,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.998,
+            "rain": 1.0,
+            "snow": 1.0
+          },
+          "file_sha256": "bc77895012b231cd0484702938eecb874a3299de4f3e0d95351bee15559641d8"
+        },
+        {
+          "id": "USC00030582",
+          "lat": 34.5681,
+          "lon": -92.6006,
+          "state": "AR",
+          "name": "BENTON",
+          "distance_km": 8.9,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.973,
+            "rain": 0.976,
+            "snow": 0.999
+          },
+          "file_sha256": "6ab370343ad400773e3bc9780d7c924763ee2efab745ff46be04e5ce0e6f6198"
+        },
+        {
+          "id": "USW00003930",
+          "lat": 34.9167,
+          "lon": -92.15,
+          "state": "AR",
+          "name": "LITTLE ROCK AFB",
+          "distance_km": 10.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.966,
+            "rain": 0.976,
+            "snow": 0.904
+          },
+          "file_sha256": "f3c433f51da366069b5e0d4447ef38f989da73e7b2eb0539d5a0b5fcade07af0"
+        },
+        {
+          "id": "USC00033862",
+          "lat": 34.6033,
+          "lon": -91.9928,
+          "state": "AR",
+          "name": "KEO",
+          "distance_km": 14.1,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.802,
+            "rain": 0.801,
+            "snow": 0.825
+          },
+          "file_sha256": "b60970c59bd13cc1cc7f323155f084e468ba48063ba0395cd04d44bd89583dcd"
+        },
+        {
+          "id": "USC00031102",
+          "lat": 34.9817,
+          "lon": -92.0636,
+          "state": "AR",
+          "name": "CABOT",
+          "distance_km": 18.8,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.802,
+            "rain": 0.809,
+            "snow": 0.973
+          },
+          "file_sha256": "8358042917f589df6f7f5c38326774f9abe7ad4d4eb48f494542b69572950b87"
+        },
+        {
+          "id": "USC00030130",
+          "lat": 34.7961,
+          "lon": -92.8417,
+          "state": "AR",
+          "name": "ALUM FK",
+          "distance_km": 28.8,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.972,
+            "rain": 0.972,
+            "snow": 1.0
+          },
+          "file_sha256": "e181641ded7374ff838601f0048c511a6fc1f38f83d58fff6fdeed28ed9174ce"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USW00013963",
+          "name": "Little Rock Ap Adams Fld",
+          "lat": 34.7272,
+          "lon": -92.2358
+        },
+        {
+          "id": "USW00003952",
+          "name": "Little Rock",
+          "lat": 34.8364,
+          "lon": -92.2622
+        },
+        {
+          "id": "USC00030582",
+          "name": "Benton",
+          "lat": 34.5681,
+          "lon": -92.6006
+        }
+      ],
+      "snow_station": "USW00013963",
+      "chosen_at": "2026-11-30"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": false,
+    "bus routes": false
+  }
+}

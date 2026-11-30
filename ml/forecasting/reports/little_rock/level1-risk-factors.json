@@ -1,0 +1,140 @@
+{
+  "info": {
+    "as_of": "2026-11-26",
+    "weather_up_to": "2026-11-25",
+    "stations": [
+      "USC00030582",
+      "USW00003952",
+      "USW00013963"
+    ],
+    "sections": 22830
+  },
+  "counts": {
+    "freeze_thaw_14d": {
+      "high": 0,
+      "medium": 0,
+      "low": 22830,
+      "missing": 0
+    },
+    "below_freezing_days_30d": {
+      "high": 0,
+      "medium": 0,
+      "low": 22830,
+      "missing": 0
+    },
+    "heavy_rain_days_30d": {
+      "high": 0,
+      "medium": 0,
+      "low": 22830,
+      "missing": 0
+    },
+    "snow_mm_30d": {
+      "high": 0,
+      "medium": 0,
+      "low": 22830,
+      "missing": 0
+    },
+    "low_spot_m": {
+      "high": 6842,
+      "medium": 2414,
+      "low": 10331,
+      "missing": 3243
+    },
+    "slope_pct": {
+      "high": 12921,
+      "medium": 4315,
+      "low": 2354,
+      "missing": 3240
+    },
+    "flood_zone": {
+      "high": 1462,
+      "medium": 570,
+      "low": 20798,
+      "missing": 0
+    },
+    "traffic_band": {
+      "high": 245,
+      "medium": 952,
+      "low": 4884,
+      "missing": 16749
+    },
+    "heavy_vehicle_band": {
+      "high": 0,
+      "medium": 5,
+      "low": 1410,
+      "missing": 21415
+    },
+    "bus_routes": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "missing": 22830
+    },
+    "road_roughness": {
+      "high": 324,
+      "medium": 462,
+      "low": 212,
+      "missing": 0
+    },
+    "cracking": {
+      "high": 250,
+      "medium": 246,
+      "low": 255,
+      "missing": 0
+    },
+    "rutting": {
+      "high": 4,
+      "medium": 242,
+      "low": 742,
+      "missing": 0
+    }
+  },
+  "cutoffs": {
+    "status": "APPROVED",
+    "approved": "2026-10-30",
+    "drafted": "2026-10-30",
+    "drafted_from": "Chicago training Mondays (2012-01-02 to 2021-05-31), held-out areas left out",
+    "rule": "medium = 75th, high = 95th percentile (dips: 10th and 2nd); freeze, frost and snow on Nov-Apr Mondays",
+    "fixed_levels": "flood zone, traffic, heavy vehicles and bus routes use fixed levels (see risk_factors.py)",
+    "risk_factors": [
+      "freeze_thaw_14d",
+      "below_freezing_days_30d",
+      "snow_mm_30d",
+      "bus_routes"
+    ],
+    "background": [
+      "heavy_rain_days_30d",
+      "low_spot_m",
+      "slope_pct",
+      "flood_zone",
+      "traffic_band",
+      "heavy_vehicle_band"
+    ],
+    "cutoffs": {
+      "freeze_thaw_14d": {
+        "medium": 7.0,
+        "high": 10.0
+      },
+      "below_freezing_days_30d": {
+        "medium": 10.0,
+        "high": 17.0
+      },
+      "heavy_rain_days_30d": {
+        "medium": 1.0,
+        "high": 2.0
+      },
+      "snow_mm_30d": {
+        "medium": 241.0,
+        "high": 664.0
+      },
+      "low_spot_m": {
+        "medium": -0.26,
+        "high": -0.82
+      },
+      "slope_pct": {
+        "medium": 0.31,
+        "high": 1.03
+      }
+    }
+  }
+}

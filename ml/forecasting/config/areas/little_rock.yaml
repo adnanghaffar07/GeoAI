@@ -1,0 +1,18 @@
+# Area: City of Little Rock, Arkansas (Pulaski County). Level 1 (risk factors) only. Added 2026-11-30 to test the software outside Illinois.
+# No pothole history: checked 2026-11-30 (scripts/arkansas-data-check.bat). Little Rock's old open data portals
+# (data.littlerock.gov, data.littlerockar.gov, 311data.littlerockar.gov) no longer answer, the city's map server has no 311 layer,
+# and the 311 system (Motorola) has a public search page but no data feed. So no tested percentage for this area.
+name: City of Little Rock
+schema: little_rock
+level: 1
+# projected_crs is worked out from the area's centre (NAD83 / UTM zone 15N here)
+
+boundary:
+  # The city boundary in OpenStreetMap: a city-level boundary named Little Rock inside the State of Arkansas.
+  osm_relation_filter: '["boundary"="administrative"]["admin_level"="8"]["name"="Little Rock"]'
+  osm_within_filter: '["boundary"="administrative"]["admin_level"="4"]["name"="Arkansas"]'
+
+weather_stations: auto                      # chosen by `forecasting.run area-check` (rule D3 in config/sources.yaml)
+
+# No traffic counts or bus routes configured for Arkansas: shown as missing. HPMS (national table) can add measured
+# traffic and road condition on main roads.

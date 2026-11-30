@@ -1,0 +1,145 @@
+{
+  "area": "fayetteville_ar",
+  "name": "City of Fayetteville",
+  "level": 1,
+  "schema": "fayetteville_ar",
+  "map_zone": "EPSG:26915",
+  "box": {
+    "min_lon": -94.3028,
+    "min_lat": 35.9844,
+    "max_lon": -94.0217,
+    "max_lat": 36.1539
+  },
+  "area_km2": 146.9,
+  "osm_extract": "2026-11-30T15:09:06Z",
+  "sections_before_boundary_cut": 9916,
+  "km_before_boundary_cut": 857.5,
+  "weather": {
+    "stations": [
+      {
+        "id": "USW00093993",
+        "name": "Fayetteville Drake Fld",
+        "lat": 36.0103,
+        "lon": -94.1683
+      },
+      {
+        "id": "USC00037963",
+        "name": "Winslow 7Ne",
+        "lat": 35.855,
+        "lon": -94.0203
+      },
+      {
+        "id": "USW00053922",
+        "name": "Fayetteville Springdale Nw Ar",
+        "lat": 36.2897,
+        "lon": -94.3114
+      }
+    ],
+    "snow_station": "USW00093993",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 4,
+      "measured": [
+        {
+          "id": "USC00032444",
+          "lat": 36.1011,
+          "lon": -94.1736,
+          "state": "AR",
+          "name": "FAYETTEVILLE EXP STN",
+          "distance_km": 0.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.746,
+            "rain": 0.746,
+            "snow": 0.044
+          },
+          "file_sha256": "cc93c59c69696dce29fc140334cd3700598f6102a19369e4d6373159030c3c5b"
+        },
+        {
+          "id": "USW00093993",
+          "lat": 36.0103,
+          "lon": -94.1683,
+          "state": "AR",
+          "name": "FAYETTEVILLE DRAKE FLD",
+          "distance_km": 0.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.999,
+            "rain": 1.0,
+            "snow": 1.0
+          },
+          "file_sha256": "ab3c3bbf141af4ffe685cf57d482048eb21213b626139a3f95726930b7087327"
+        },
+        {
+          "id": "USC00037963",
+          "lat": 35.855,
+          "lon": -94.0203,
+          "state": "AR",
+          "name": "WINSLOW 7NE",
+          "distance_km": 14.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.962,
+            "rain": 0.957,
+            "snow": 0.094
+          },
+          "file_sha256": "34415dc59aa5313397691042166adfc83d20870087f6736d74384bb698f6edb0"
+        },
+        {
+          "id": "USW00053922",
+          "lat": 36.2897,
+          "lon": -94.3114,
+          "state": "AR",
+          "name": "FAYETTEVILLE SPRINGDALE NW AR",
+          "distance_km": 15.1,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.994,
+            "rain": 0.998,
+            "snow": 0.915
+          },
+          "file_sha256": "36c9654ad5ba9fcddfff1704d7e10d3f09b8c96ad8ee1cced0eb02b55773c1c0"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USW00093993",
+          "name": "Fayetteville Drake Fld",
+          "lat": 36.0103,
+          "lon": -94.1683
+        },
+        {
+          "id": "USC00037963",
+          "name": "Winslow 7Ne",
+          "lat": 35.855,
+          "lon": -94.0203
+        },
+        {
+          "id": "USW00053922",
+          "name": "Fayetteville Springdale Nw Ar",
+          "lat": 36.2897,
+          "lon": -94.3114
+        }
+      ],
+      "snow_station": "USW00093993",
+      "chosen_at": "2026-11-30"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": false,
+    "bus routes": false
+  }
+}
