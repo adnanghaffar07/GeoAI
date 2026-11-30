@@ -220,7 +220,9 @@ def copy_sections(db: Session, fconn: Any, area_key: str, schema: str, ewkt: str
     from forecasting import live
 
     rows = live.sections_in(fconn, schema, ewkt)
-    if rows:
+    # PostgreSQL accepts at most 65,535 parameters per statement (9 columns per row),
+    # so large areas are inserted in batches.
+    for start in range(0, len(rows), 5000):
         db.execute(
             insert(ForecastSection)
             .values(
@@ -234,7 +236,7 @@ def copy_sections(db: Session, fconn: Any, area_key: str, schema: str, ewkt: str
                         "length_m": float(length),
                         "line": line,
                     }
-                    for sid, name, highway, length, line in rows
+                    for sid, name, highway, length, line in rows[start : start + 5000]
                 ]
             )
             .on_conflict_do_nothing(index_elements=["area_key", "section_key"])
