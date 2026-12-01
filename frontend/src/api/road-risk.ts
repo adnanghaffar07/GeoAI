@@ -131,7 +131,7 @@ export interface Weather {
     heavy_rain_days: number
     snow_mm: number
   } | null
-  recent: { as_of: string; values: RiskFactor[] } | null
+  recent: { as_of: string; values: RiskFactor[]; up_to?: string | null; estimated_from?: string | null } | null
 }
 
 export const VISIBLE_ROLE_LABELS: Record<VisibleRole, string> = {

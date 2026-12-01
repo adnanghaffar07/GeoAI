@@ -398,7 +398,7 @@ def daily(
         src = areas.ready_sources(area)
         try:
             with fsettings.connect(url, area.schema) as fconn:
-                weather_last = _refresh_weather(fconn, area, session)
+                weather_last = _refresh_weather(fconn, area, session, fill_gap=area_key not in TESTED_AREAS)
                 factor_rows, info = risk_factors.compute(
                     fconn, src, cfg, cutoffs["cutoffs"], background=background
                 )
@@ -441,10 +441,11 @@ def daily(
     return {"projects": done}
 
 
-def _refresh_weather(fconn: Any, area: Any, session: Any) -> dict[str, Any]:
+def _refresh_weather(fconn: Any, area: Any, session: Any, fill_gap: bool = False) -> dict[str, Any]:
+    """Level 1 areas also fill the days the weather stations have not reported yet (estimated, Open-Meteo)."""
     from forecasting import live
 
-    last = live.refresh_weather(fconn, area, session)
+    last = live.refresh_weather(fconn, area, session, fill_gap=fill_gap)
     fconn.commit()
     return {f"weather_{k}": v for k, v in last.items()}
 

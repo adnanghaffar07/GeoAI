@@ -54,12 +54,23 @@ export function LevelMeaning({ level }: { level: 1 | 2 | null }) {
     return (
       <p>
         Risk factors only: there is no pothole history here, so roads are compared by their weather and road facts, not by a tested forecast. The
-        level shown is the road's highest risk factor.
+        level shown is the road's highest road-specific risk factor. Weather is the same for every road, so it is shown separately and does
+        not set a road's level.
       </p>
     )
   }
   return null
 }
+
+const formatWeatherDay = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { dateStyle: 'medium' })
+/** The weather counts only days before the "as of" day, so the newest weather day is the day before it. */
+const dayBefore = (date: string) => {
+  const d = new Date(`${date}T00:00:00`)
+  d.setDate(d.getDate() - 1)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+const isStale = (date: string) => (Date.now() - new Date(`${date}T00:00:00`).getTime()) / 86_400_000 > 3
 
 const day = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })
 // Owner, 2026-11-16: US areas (Naperville, Chicago) read temperatures in °F and rain in inches;
@@ -136,7 +147,19 @@ export function WeatherStrip({ weather }: { weather: Weather }) {
       )}
       {recent && (
         <div className="space-y-1 border-t border-asphalt-100 pt-3 text-sm">
-          <p className="font-medium">Recent weather (up to {new Date(`${recent.as_of}T00:00:00`).toLocaleDateString(undefined, { dateStyle: 'medium' })})</p>
+          <p className="font-medium">Recent weather (up to {formatWeatherDay(recent.up_to ?? dayBefore(recent.as_of))})</p>
+          {recent.estimated_from ? (
+            <p className="text-xs text-asphalt-500">
+              Days from {formatWeatherDay(recent.estimated_from)} are estimates (Open-Meteo.com, CC BY 4.0), not weather station readings: the
+              station files are a few days behind.
+            </p>
+          ) : (
+            isStale(recent.up_to ?? dayBefore(recent.as_of)) && (
+              <p className="text-xs text-asphalt-700">
+                This weather is more than 3 days old: the weather service has not published newer station readings yet.
+              </p>
+            )
+          )}
           <ul className="grid gap-1 sm:grid-cols-2">
             {recent.values.map((value) => (
               <li key={value.factor}>

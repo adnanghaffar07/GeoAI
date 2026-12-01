@@ -17,6 +17,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import and_, exists, func, or_, select
@@ -380,9 +381,12 @@ class ProjectRisk:
     items: list[SectionRiskOut]
 
 
-def _factor_out(row: RiskFactorValue) -> FactorOut:
+def _factor_out(row: RiskFactorValue, level1: bool = False) -> FactorOut:
+    """Level 1: weather is the same for every road of a station, so it is background, not a reason that
+    sets one road's level (otherwise every road of a town is Medium whenever the weather is)."""
+    kind = "background" if level1 and row.factor in WEATHER_FACTORS else row.kind
     return FactorOut(
-        factor=row.factor, label=label(row.factor), value=row.value, level=row.level, kind=row.kind
+        factor=row.factor, label=label(row.factor), value=row.value, level=row.level, kind=kind
     )
 
 
@@ -411,7 +415,7 @@ def project_risk_for(db: Session, project_id: uuid.UUID) -> ProjectRisk:
             .where(RiskFactorValue.run_id == factors_run.id)
             .order_by(RiskFactorValue.kind.desc(), RiskFactorValue.factor)
         ):
-            factors[value.section_id].append(_factor_out(value))
+            factors[value.section_id].append(_factor_out(value, level1=row.level == 1))
 
     levels: dict[uuid.UUID, RiskLevel] = {}
     if levels_run is not None:
@@ -599,7 +603,20 @@ def recent_weather(db: Session, project_id: uuid.UUID) -> RecentWeatherOut | Non
                 kind=middle.kind,
             )
         )
-    return RecentWeatherOut(as_of=run.as_of, values=values)
+    dates = run.data_dates or {}
+
+    def _day(key: str) -> date | None:
+        try:
+            return date.fromisoformat(str(dates[key])) if dates.get(key) else None
+        except ValueError:
+            return None
+
+    return RecentWeatherOut(
+        as_of=run.as_of,
+        values=values,
+        up_to=_day("weather_up_to"),
+        estimated_from=_day("weather_estimated_from"),
+    )
 
 
 # ------------------------------------------------------------------ alerts

@@ -182,6 +182,9 @@ def seed(db: Session, project_id: str, level: int = 2) -> dict[str, Any]:
             _factor(factors, section, "heavy_rain_days_30d", 1.0, "medium", "background"),
             _factor(factors, section, "flood_zone", None, "missing", "background"),
         ]
+        if level == 1:  # Level 1: the level comes from road-specific factors, not from weather
+            rough = {"a": (80.0, "low"), "b": (200.0, "high"), "c": (120.0, "medium")}[key]
+            rows.append(_factor(factors, section, "road_roughness", rough[0], rough[1], "risk"))
     db.add_all(rows)
     db.add(
         WeatherOutlook(
@@ -335,6 +338,9 @@ def test_level_1_projects_are_ordered_by_their_risk_factors(s: Setup, db: Sessio
         ("Road A", "low"),
     ]
     assert all(i["rank_in_area"] is None and i["reasons"] == [] for i in body["items"])
+    # weather is the same for every road: shown as background, never as a reason that sets the level
+    weather = {f["factor"]: f["kind"] for i in body["items"] for f in i["factors"]}
+    assert weather["freeze_thaw_14d"] == "background" and weather["road_roughness"] == "risk"
 
 
 def test_nothing_is_listed_until_set_up_is_ready(s: Setup, db: Session) -> None:

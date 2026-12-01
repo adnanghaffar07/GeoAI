@@ -15,7 +15,8 @@ import json
 import math
 import re
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -51,11 +52,87 @@ def reload_weather(conn: psycopg.Connection, raw_dir: Path, src: dict[str, Any])
     return last
 
 
-def refresh_weather(conn: psycopg.Connection, area: areas.Area, session) -> dict[str, str | None]:
+OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_CREDIT = "Open-Meteo.com (CC BY 4.0)"
+MAX_FILL_DAYS = 90  # Open-Meteo's forecast service looks back at most 92 days
+LOCAL_TZ = "America/Chicago"
+
+
+def open_meteo_days(session, lat: float, lon: float, past_days: int) -> dict[date, tuple[float | None, ...]]:
+    """Daily (high C, low C, rain mm, snow mm) from Open-Meteo for the last `past_days` days, up to yesterday and today."""
+    from forecasting.download import request_with_retries
+
+    response = request_with_retries(
+        session,
+        "GET",
+        OPEN_METEO_URL,
+        params={
+            "latitude": round(lat, 4),
+            "longitude": round(lon, 4),
+            "past_days": past_days,
+            "forecast_days": 1,
+            "timezone": LOCAL_TZ,
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum",
+        },
+    )
+    daily = response.json()["daily"]
+    out: dict[date, tuple[float | None, ...]] = {}
+    for day, hi, lo, rain, snow in zip(
+        daily["time"], daily["temperature_2m_max"], daily["temperature_2m_min"], daily["precipitation_sum"], daily["snowfall_sum"], strict=True
+    ):
+        out[date.fromisoformat(day)] = (hi, lo, rain, None if snow is None else snow * 10.0)  # snowfall is in cm
+    return out
+
+
+def fill_weather_gap(conn: psycopg.Connection, session, last: dict[str, str | None], today: date | None = None) -> dict[str, str]:
+    """Fill the days after each station's newest day (up to yesterday) with Open-Meteo values at the station's position.
+
+    Used for Level 1 areas only (the tested areas keep their measured station days). The station files lag several
+    days, so without this the 14- and 30-day weather factors describe an old week. Returns when the estimated days
+    start and end; nothing is filled (and nothing fails) when Open-Meteo cannot be reached.
+    """
+    today = today or datetime.now(ZoneInfo(LOCAL_TZ)).date()
+    yesterday = today - timedelta(days=1)
+    first_day: date | None = None
+    last_day: date | None = None
+    for station_id, newest_text in last.items():
+        if newest_text is None:
+            continue
+        newest = date.fromisoformat(newest_text)
+        gap = (yesterday - newest).days
+        if gap <= 0 or gap > MAX_FILL_DAYS:
+            continue
+        place = conn.execute("SELECT ST_Y(geom), ST_X(geom) FROM weather_stations WHERE station_id = %s", (station_id,)).fetchone()
+        if place is None:
+            continue
+        try:
+            values = open_meteo_days(session, place[0], place[1], gap + 1)
+        except Exception:  # noqa: BLE001 (a missing estimate must never stop the update)
+            continue
+        rows = [
+            (station_id, day, hi, lo, rain, snow, None)
+            for day, (hi, lo, rain, snow) in sorted(values.items())
+            if newest < day <= yesterday and hi is not None and lo is not None
+        ]
+        if not rows:
+            continue
+        conn.execute("DELETE FROM weather_daily WHERE station_id = %s AND date > %s", (station_id, newest))
+        load.copy_rows(conn, "weather_daily", ["station_id", "date", "tmax_c", "tmin_c", "prcp_mm", "snow_mm", "snwd_mm"], rows)
+        first_day = rows[0][1] if first_day is None else min(first_day, rows[0][1])
+        last_day = rows[-1][1] if last_day is None else max(last_day, rows[-1][1])
+    if first_day is None or last_day is None:
+        return {}
+    return {"estimated_from": str(first_day), "estimated_through": str(last_day), "estimated_source": OPEN_METEO_CREDIT}
+
+
+def refresh_weather(conn: psycopg.Connection, area: areas.Area, session, fill_gap: bool = False) -> dict[str, str | None]:
     src = areas.ready_sources(area)
     for station in src["weather"]["stations"]:
         download_file(session, src["weather"]["url_template"].format(station=station["id"]), area.raw_dir / f"weather_{station['id']}.csv")
-    return reload_weather(conn, area.raw_dir, src)
+    last = reload_weather(conn, area.raw_dir, src)
+    if fill_gap:
+        last = {**last, **fill_weather_gap(conn, session, last)}
+    return last
 
 
 # ---------- new Chicago 311 reports ----------

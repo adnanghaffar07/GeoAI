@@ -247,11 +247,12 @@ function RoadRisk({ project, status }: { project: ProjectDetail; status: Forecas
 
 function UpdatedLine({ list }: { list: RiskList }) {
   const weatherUpTo = list.factors_run?.data_dates.weather_up_to
+  const estimatedFrom = list.factors_run?.data_dates.weather_estimated_from
   return (
     <p className="text-xs">
       {list.levels_run && <>Levels of {formatDay(list.levels_run.as_of)}. </>}
       {list.factors_run && <>Risk factors updated {formatDay(list.factors_run.as_of)}</>}
-      {weatherUpTo && <> (weather up to {formatDay(weatherUpTo)})</>}
+      {weatherUpTo && <> (weather up to {formatDay(weatherUpTo)}{estimatedFrom ? `, estimated since ${formatDay(estimatedFrom)}` : ''})</>}
       {list.factors_run && '.'}
     </p>
   )

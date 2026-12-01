@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://institutes-book-racing-cycling.trycloudflare.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://taxi-tiger-ask-stainless.trycloudflare.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
