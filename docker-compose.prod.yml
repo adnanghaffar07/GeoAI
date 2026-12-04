@@ -1,0 +1,116 @@
+# PRODUCTION compose for a small Linux server (for example Oracle Cloud Always Free, Ubuntu on ARM).
+# Not used on your laptop: the laptop keeps using docker-compose.yml.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Differences from the laptop file:
+#   - the code is baked into the image (no ./backend mount, no --reload)
+#   - nothing is open to the internet: the database, queue and API listen only on the server itself
+#   - every service restarts by itself after a server reboot
+#   - a Cloudflare tunnel container gives the API a public https address (outbound only, no open ports)
+#   - the database image is ARM-capable (see POSTGIS_IMAGE below)
+
+x-forecast-env: &forecast-env
+  PYTHONPATH: /ml
+  FORECAST_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/forecast
+  FORECAST_TEST_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/forecast_apptest
+
+services:
+  db:
+    # Official postgis/postgis may not have an ARM build. imresamu/postgis is a multi-architecture
+    # build of the same thing. On an Intel/AMD server set POSTGIS_IMAGE=postgis/postgis:17-3.5 in .env.
+    image: ${POSTGIS_IMAGE:-imresamu/postgis:17-3.5-bookworm}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  queue:
+    image: valkey/valkey:8
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment: *forecast-env
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
+    volumes:
+      - storage-data:/data/storage
+      - ./ml/models:/models:ro
+      - ./ml:/ml
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    # One job at a time: the photo model uses about 1.7 GB in each worker process.
+    command: celery -A app.workers.celery_app worker --loglevel=INFO --concurrency=1
+    environment: *forecast-env
+    mem_limit: 4g
+    volumes:
+      - storage-data:/data/storage
+      - ./ml/models:/models:ro
+      - ./ml:/ml
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+
+  # Road-risk schedule: sends forecast.tick every hour; jobs run when due (daily 06:00, weekly Monday 07:00 Chicago time).
+  beat:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    command: celery -A app.workers.celery_app beat --loglevel=INFO --schedule /tmp/celerybeat-schedule
+    depends_on:
+      queue:
+        condition: service_healthy
+
+  # "Ask about road risk" model (qwen2.5:0.5b, about 400 MB). Download once:
+  #   docker compose -f docker-compose.prod.yml exec ollama ollama pull qwen2.5:0.5b
+  ollama:
+    image: ollama/ollama:0.5.7
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 5m
+
+  # Public https address for the API. This quick tunnel stays up as long as this container runs,
+  # but its address changes if the container is recreated. Find it with:
+  #   docker compose -f docker-compose.prod.yml logs cloudflared | grep trycloudflare.com
+  # For a fixed address, use a named tunnel instead: set TUNNEL_TOKEN in .env and replace the command with
+  #   command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://api:8000
+    depends_on:
+      - api
+
+volumes:
+  ollama-models:
+  db-data:
+  storage-data:

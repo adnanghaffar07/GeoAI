@@ -1,7 +1,69 @@
 # Arkansas data research plan (Fayetteville, Little Rock and nearby areas)
 
-Date: 2026-11-30
-Status: plan only. Nothing here is tested yet. All tests are read-only checks run by the user on the laptop (the cloud shell cannot reach most of these sites).
+Date: 2026-11-30 (updated 2026-12-02)
+Status: tests run in ten read-only rounds on the laptop (rounds 1-2 on 2026-11-30, rounds 3-10 afterwards), plus two weather checks. Results are in the sections below. Conclusion: no free, dated pothole or street-request history found for any Arkansas area, so Arkansas stays Level 1. The plan text after the results sections is the original plan.
+
+## Results (2026-11-30)
+
+Scripts: `ml/forecasting/arkansas_research_check.py` (round 1) and `arkansas_research_check2.py` (round 2), run with `scripts\arkansas-research-check.bat` and `...check2.bat`.
+
+| Test | Result |
+|---|---|
+| 1 Little Rock 311 | Not found. data.littlerock.gov now redirects to littlerock.gov "City of LR Data". It lists only business licenses, IT maintenance/uptime, permits 2019-2026, rental registry, unsafe/vacant properties. No 311 or street data. Only route left: records request (deferred by the user). |
+| 2 Fayetteville | Server is maps.fayetteville-ar.gov/server/rest/services. Request layers are sidewalk only (11 open, 106 closed), no street/pothole requests. Useful: Engineering/Pavement_Management layer 25 "Current PCI" (2,454 segments, year 2026) and Current_PCI layer 0 (20,908 segments, PCI, surface, class, rehab type, 2021-2026). Street layer (EAM_Transportation layer 6, 13,066 rows) has owner (MAINTOWNER), surface, function class, lanes, snow route. `Transportation/Transportation_EDIT` and folders Communications, Library, Parking need a token: a block, not worked around. |
+| 3 Rogers / Bentonville / Lowell | gis.rogersar.gov and maps.rogersar.gov have only street classes (200 rows) and utility layers publicly. No request or work-order layer; other folders need a token. Nothing for Bentonville or Lowell. ORT route layer has 1 route (54) and 119 stops: use the GTFS feed instead. |
+| 4 Conway | streets/Potholes layer 0 "Current [2022] Potholes": 2,670 points, fields only distress type and uid, no dates (one survey, not history). streets/Streets (11,709 rows, road class, design, surface). streets/PMI: PCI 2016 (1,291 rows) plus map layers 2017-2025. |
+| 5 GTFS | Mobility Database catalog lists 6 Arkansas feeds. Active with routes + shapes: Ozark Regional Transit (https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip), City of Fort Smith. Rock Region Metro: current feed not found (rrmetro.org/gtfs.zip is 404; the catalog's other copy is deprecated). Also JET (Jonesboro) and Eureka Springs, both inactive in the catalog. |
+| 6 Arkansas centerlines (ACF layer 18) | Little Rock box 26,382 rows (Little Rock, North Little Rock, Sherwood, Maumelle, Jacksonville). rd_surftyp: Paved 18,808, Unpaved 5,365. rd_class gives owner type: Municipal 13,817, Private 4,498, County 2,969, State 2,533, Federal 285. |
+| 7 FHWA MyStreet Arkansas_Urban layer 1 | Traffic bands AADT_LVL (<9000, 9000-15000, >15000), speed band, lane band. Little Rock box 5,406 rows; Fayetteville box 2,396 rows. Bands are coarser than our busy_bands (5000, 15000, 30000). Licence not checked. |
+
+Decisions from the results
+- Level 2 (percentage) is not possible for any Arkansas area now: no dated street-request history found.
+- Level 1 can be strengthened with: Fayetteville PCI layers, ACF road class/surface/owner type, Ozark Regional Transit GTFS, FHWA traffic bands (after a licence check), Conway potholes (2022 snapshot) and PCI.
+- Little Rock 311 can only come from a records request. Draft only if the user asks.
+
+Next steps
+1. Build loaders for the Level 1 additions above (new code).
+2. Find the current Rock Region Metro GTFS feed by hand on rrmetro.org.
+3. Check the FHWA MyStreet layer licence and source before using it.
+
+## Rounds 3-10: hunt for dated request history (read-only)
+
+Scripts: `ml/forecasting/arkansas_research_check3.py` to `arkansas_research_check10.py`, run with `scripts\arkansas-research-check3.bat` to `...check10.bat`. Logs: `backend\arkansas_research_check3.log` to `...check10.log` (git-ignored). Nothing was worked around: a token, 403 or timeout is recorded as a block. The round numbers here are script rounds, separate from test numbers 1-7 above.
+
+| Round | What was tried | Result |
+|---|---|---|
+| 3 | Archives of the old Little Rock 311 dataset (Wayback); bentonville311.com; Open311 (GeoReport v2) endpoints for Little Rock, Fayetteville, Bentonville, Fort Smith and SeeClickFix; a nearby city with open history (Memphis) | Bentonville 311 is a website only (no open-data page, no Open311). Open311: Little Rock timed out, Fayetteville and Bentonville 404, Fort Smith 403, SeeClickFix 400. Memphis (Tennessee, not Arkansas) has an open 311 layer of about 430,000 requests, so open 311 data exists in the region, but not for Arkansas areas. |
+| 4 | Springdale ArcGIS server (gis1.springdalear.gov); Memphis potholes and dates | Springdale server root answered HTTP 500. Memphis has 19,316 pothole requests with dates (neighbour cross-check only; not used). |
+| 5-6 | Download and inspect the archived Little Rock 311 file; peek at the other archived dataset files | The archive holds only a 100-row sample of the old dataset (ticket fields, issue types, status, dates, address, location). Other dataset files returned 404 or have no archived metadata. A listing of names matching request/311/street gave nothing. |
+| 7-8 | List archived pages of data.littlerock.gov; capture the raw 311 dataset file and its relatives | No saved copy of the full dataset file was found in the archive. |
+| 9 | Live Socrata endpoint for the portal; archived sample | The live endpoint answers HTTP 404. Only the 100-row archived sample exists. |
+| 10 | Citizen Connect front page; Little Rock ArcGIS server folders; common data addresses on the site (read-only GETs) | Citizen Connect page and the common data addresses do not exist (404). The Little Rock GIS server lists planning, permits, base maps and aerial layers only, with no street or request layer. The Utilities folder needs a token (a block, not worked around). |
+
+Conclusion from rounds 1-10
+- No free, dated street-request history was found for Little Rock, Fayetteville or the neighbouring cities. Level 2 (a tested percentage) is not possible for any Arkansas area now.
+- The only remaining route is a records request to the Little Rock 311 office. The user decided not to send one, so Arkansas stays Level 1.
+- Level 1 is strengthened with the layers named in the earlier decisions (Fayetteville PCI, state centerline class/surface/owner, bus routes, traffic bands after a licence check).
+
+## Weather findings and the Level 1 weather fix (2026-12-01)
+
+Checks: `ml/forecasting/weather_freshness_check.py` and `openmeteo_check.py` (logs `backend\weather-freshness-check.log`, `backend\openmeteo-check.log`).
+
+- NOAA GHCN-Daily has no data after 2026-11-22 for the airport stations and 2026-11-25 for the other areas, including Chicago. The Winslow station stopped on 2026-09-15. This is why the Road risk page said "up to Nov 23" and did not change after Update now.
+- Weather is the same for every road in an area, and the old Level 1 rule counted weather as a risk factor, which raised almost every road to at least Medium (High 243, Medium 9,073, Low 0 in Fayetteville). Weather barely changes day to day, so the counts did not move either.
+- Open-Meteo (free, no key, CC BY 4.0, non-commercial) matches station weather closely. For Chicago over 22 overlap days: highs bias -0.1 C, lows bias -0.5 C, 21 of 22 freezing nights agree. At Drake Field (Fayetteville) the lows run about 2.2 C too warm, so estimates are labelled as estimates.
+
+Changes (committed 2026-12-01; tests passed: forecasting 96, backend 341, frontend 150)
+- `ml/forecasting/live.py`: after a station's last day, fill missing days up to yesterday with Open-Meteo, only for Level 1 areas, at most 90 days, silent if Open-Meteo is unreachable. Estimated days are replaced by real station data when NOAA catches up (the next refresh reloads the station rows).
+- `backend/app/services/road_risk.py`: for Level 1 areas, weather factors count as background facts and no longer set a road's level. A road's level now comes from road-specific factors (for example road roughness or pavement score). Level 2 areas are unchanged.
+- Screens: the Recent weather panel shows the real last weather day, a note on estimated days, and a warning when data is more than 3 days old. The Level 1 notice explains the new rule.
+- Checked by the user on 2026-12-01: the Fayetteville fix works.
+
+Open items
+- Optional NWS station observations as a second fallback if Open-Meteo is unreachable.
+- Little Rock project set-up check; county test project.
+
+## Original plan (before testing)
 
 ## Goal
 

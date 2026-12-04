@@ -53,3 +53,5 @@ _to_delete/
 
 backend/research_downloads/
 backend/arkansas_research_check*.log
+
+backend/db-size-*.log
