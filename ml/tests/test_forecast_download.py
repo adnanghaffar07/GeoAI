@@ -422,3 +422,16 @@ def test_hpms_without_a_table_keeps_the_old_error(tmp_path):
     session = FakeSession([_nws(), *[broken] * len(cfg["years"])])
     with pytest.raises(download.SourceChangedError, match="No HPMS year answered"):
         download.download_hpms(session, cfg, BOX, tmp_path / "h.geojson", sleep=no_sleep)
+
+
+def test_a_transit_feed_that_fails_never_stops_the_area_setup(tmp_path, monkeypatch):
+    job = {"name": "bus_routes", "file": "bus_routes.geojson", "kind": "gtfs", "portal": False, "url": "https://example.test/gtfs.zip", "licence": "x"}
+    monkeypatch.setattr(download, "plan_downloads", lambda src, rules, **k: [job])
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("feed moved")
+
+    monkeypatch.setattr(download, "run_job", fail)
+    download.download_all(tmp_path, {"weather": {"stations": ["X"]}}, settings.rules(), terms_confirmed=False, session=FakeSession([]), sleep=no_sleep)  # no SystemExit
+    with pytest.raises(SystemExit):  # asked for by name, a failure is still reported
+        download.download_all(tmp_path, {"weather": {"stations": ["X"]}}, settings.rules(), terms_confirmed=False, only="bus_routes", session=FakeSession([]), sleep=no_sleep)

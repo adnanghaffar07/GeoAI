@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://comfort-overhead-record-speeds.trycloudflare.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://executive-networking-ext-joining.trycloudflare.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

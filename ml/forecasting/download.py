@@ -953,7 +953,7 @@ def download_all(
             rows = run_job(session, job, out_path, src, sleep=sleep, rules=rules)
         except (RuntimeError, ValueError, OSError) as error:  # SourceChangedError is a RuntimeError
             print(f"  FAILED: {job['name']}: {error}", flush=True)
-            if job["name"] in OPTIONAL_JOBS and only is None:
+            if (job["name"] in OPTIONAL_JOBS or job["kind"] == "gtfs") and only is None:
                 print("  (optional: the area is set up without it; it is tried again on the next set-up)", flush=True)
                 continue
             failed.append(job["name"])

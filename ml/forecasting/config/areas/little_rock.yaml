@@ -14,5 +14,13 @@ boundary:
 
 weather_stations: auto                      # chosen by `forecasting.run area-check` (rule D3 in config/sources.yaml)
 
-# No traffic counts or bus routes configured for Arkansas: shown as missing. HPMS (national table) can add measured
+# Bus routes: Rock Region Metro's public GTFS feed (the licence is not stated on the feed and has not been checked: research use).
+# The feed is optional: if it cannot be downloaded the area is set up without bus routes.
+bus_routes:
+  gtfs_url: https://rrmetrotrack.org/gtfs.zip
+  route_fields: [route]
+  name_fields: [name]
+  licence: Rock Region Metro public GTFS feed (no licence stated on the feed; licence not checked), research use
+
+# No traffic counts configured for Arkansas: shown as missing. HPMS (national table) can add measured
 # traffic and road condition on main roads.

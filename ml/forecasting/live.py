@@ -54,6 +54,9 @@ def reload_weather(conn: psycopg.Connection, raw_dir: Path, src: dict[str, Any])
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_CREDIT = "Open-Meteo.com (CC BY 4.0)"
+ACIS_URL = "https://data.rcc-acis.org/StnData"
+ACIS_CREDIT = "NOAA Regional Climate Centers ACIS (preliminary station data)"
+GAP_SOURCES = ("acis", "open_meteo")  # tried in this order (ACIS first: it is the same station and matched the station files to 0.2 C in the 8 Dec check); each one only fills the days the earlier ones did not give
 MAX_FILL_DAYS = 90  # Open-Meteo's forecast service looks back at most 92 days
 LOCAL_TZ = "America/Chicago"
 
@@ -84,17 +87,87 @@ def open_meteo_days(session, lat: float, lon: float, past_days: int) -> dict[dat
     return out
 
 
-def fill_weather_gap(conn: psycopg.Connection, session, last: dict[str, str | None], today: date | None = None) -> dict[str, str]:
-    """Fill the days after each station's newest day (up to yesterday) with Open-Meteo values at the station's position.
+def _acis_number(value: Any) -> float | None:
+    text = str(value).strip()
+    if text == "T":  # trace: too small to measure
+        return 0.0
+    try:
+        return float(text)
+    except ValueError:  # "M" (missing), "S" (part of a later multi-day total) or anything else
+        return None
 
-    Used for Level 1 areas only (the tested areas keep their measured station days). The station files lag several
-    days, so without this the 14- and 30-day weather factors describe an old week. Returns when the estimated days
-    start and end; nothing is filled (and nothing fails) when Open-Meteo cannot be reached.
+
+def acis_days(session, station_id: str, first: date, last: date) -> dict[date, tuple[float | None, ...]]:
+    """Daily (high C, low C, rain mm, snow mm) for the same station from the Regional Climate Centers' ACIS service.
+
+    ACIS takes the GHCN station id, is updated hourly and needs no key. Its values are text: "M" is missing and "T" is a
+    trace (counted as 0). Snow comes in cm and is kept in mm, like the Open-Meteo values.
+    """
+    from forecasting.download import request_with_retries
+
+    elems = [
+        {"name": "maxt", "interval": "dly", "units": "degreeC"},
+        {"name": "mint", "interval": "dly", "units": "degreeC"},
+        {"name": "pcpn", "interval": "dly", "units": "mm"},
+        {"name": "snow", "interval": "dly", "units": "cm"},
+    ]
+    body = {"sid": station_id, "sdate": first.isoformat(), "edate": last.isoformat(), "elems": elems, "output": "json"}
+    payload = request_with_retries(session, "POST", ACIS_URL, json=body).json()
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"ACIS gave an unexpected answer: {str(payload)[:200]}")
+    if payload.get("error"):
+        raise RuntimeError(f"ACIS answered: {payload['error']}")
+    out: dict[date, tuple[float | None, ...]] = {}
+    for row in payload.get("data") or []:
+        if len(row) < 5:
+            continue
+        hi, lo, rain, snow = (_acis_number(v) for v in row[1:5])
+        out[date.fromisoformat(row[0])] = (hi, lo, rain, None if snow is None else snow * 10.0)
+    return out
+
+
+def _gap_values(conn: psycopg.Connection, session, station_id: str, newest: date, yesterday: date) -> tuple[dict[date, tuple], list[str]]:
+    """Values for the days after `newest` up to yesterday: each day comes from the first source in GAP_SOURCES that has it."""
+    first = newest + timedelta(days=1)
+    wanted = {first + timedelta(days=i) for i in range((yesterday - first).days + 1)}
+    merged: dict[date, tuple] = {}
+    used: list[str] = []
+    for source in GAP_SOURCES:
+        if not wanted - set(merged):
+            break
+        try:
+            if source == "open_meteo":
+                place = conn.execute("SELECT ST_Y(geom), ST_X(geom) FROM weather_stations WHERE station_id = %s", (station_id,)).fetchone()
+                if place is None:
+                    continue
+                values = open_meteo_days(session, place[0], place[1], (yesterday - newest).days + 1)
+            else:
+                values = acis_days(session, station_id, first, yesterday)
+        except Exception:  # noqa: BLE001 (a source that cannot be reached must never stop the update; the next one is tried)
+            continue
+        added = False
+        for day, value in sorted(values.items()):
+            if day in wanted and day not in merged and value[0] is not None and value[1] is not None:
+                merged[day] = value
+                added = True
+        if added:
+            used.append(source)
+    return merged, used
+
+
+def fill_weather_gap(conn: psycopg.Connection, session, last: dict[str, str | None], today: date | None = None) -> dict[str, str]:
+    """Fill the days after each station's newest day (up to yesterday) with estimated values (Level 1 areas only).
+
+    The station files lag several days, so without this the 14- and 30-day weather factors describe an old week. Sources,
+    in order (GAP_SOURCES): NOAA's ACIS service for the same station, then Open-Meteo at the station's position for any
+    day still missing. Returns when the estimated days start and end and which sources were used; nothing is filled (and
+    nothing fails) when no source can be reached.
     """
     today = today or datetime.now(ZoneInfo(LOCAL_TZ)).date()
     yesterday = today - timedelta(days=1)
     first_day: date | None = None
     last_day: date | None = None
+    sources_used: set[str] = set()
     for station_id, newest_text in last.items():
         if newest_text is None:
             continue
@@ -102,27 +175,23 @@ def fill_weather_gap(conn: psycopg.Connection, session, last: dict[str, str | No
         gap = (yesterday - newest).days
         if gap <= 0 or gap > MAX_FILL_DAYS:
             continue
-        place = conn.execute("SELECT ST_Y(geom), ST_X(geom) FROM weather_stations WHERE station_id = %s", (station_id,)).fetchone()
-        if place is None:
-            continue
-        try:
-            values = open_meteo_days(session, place[0], place[1], gap + 1)
-        except Exception:  # noqa: BLE001 (a missing estimate must never stop the update)
-            continue
-        rows = [
-            (station_id, day, hi, lo, rain, snow, None)
-            for day, (hi, lo, rain, snow) in sorted(values.items())
-            if newest < day <= yesterday and hi is not None and lo is not None
-        ]
+        values, used = _gap_values(conn, session, station_id, newest, yesterday)
+        rows = [(station_id, day, hi, lo, rain, snow, None) for day, (hi, lo, rain, snow) in sorted(values.items())]
         if not rows:
             continue
         conn.execute("DELETE FROM weather_daily WHERE station_id = %s AND date > %s", (station_id, newest))
         load.copy_rows(conn, "weather_daily", ["station_id", "date", "tmax_c", "tmin_c", "prcp_mm", "snow_mm", "snwd_mm"], rows)
         first_day = rows[0][1] if first_day is None else min(first_day, rows[0][1])
         last_day = rows[-1][1] if last_day is None else max(last_day, rows[-1][1])
+        sources_used.update(used)
     if first_day is None or last_day is None:
         return {}
-    return {"estimated_from": str(first_day), "estimated_through": str(last_day), "estimated_source": OPEN_METEO_CREDIT}
+    credits = {"open_meteo": OPEN_METEO_CREDIT, "acis": ACIS_CREDIT}
+    return {
+        "estimated_from": str(first_day),
+        "estimated_through": str(last_day),
+        "estimated_source": "; ".join(credits[name] for name in GAP_SOURCES if name in sources_used),
+    }
 
 
 def refresh_weather(conn: psycopg.Connection, area: areas.Area, session, fill_gap: bool = False) -> dict[str, str | None]:
@@ -253,6 +322,40 @@ def project_area_key(project_id: str) -> str:
     return "p_" + project_id.replace("-", "")[:12]
 
 
+def _geometry_box(geometry: dict[str, Any]) -> tuple[float, float, float, float] | None:
+    """(west, south, east, north) of a GeoJSON geometry, or None when it has no coordinates."""
+    xs: list[float] = []
+    ys: list[float] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, (list, tuple)) and len(node) >= 2 and all(isinstance(v, (int, float)) for v in node[:2]):
+            xs.append(float(node[0]))
+            ys.append(float(node[1]))
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                walk(item)
+
+    walk(geometry.get("coordinates"))
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def regional_bus_feed(box: tuple[float, float, float, float] | None, feeds: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The transit feed whose area covers most of the project's box (at least a quarter of it), or None."""
+    if box is None:
+        return None
+    if feeds is None:
+        feeds = (settings.load_config("regional-bus-feeds.yaml") or {}).get("feeds") or {}
+    west, south, east, north = box
+    area = max((east - west) * (north - south), 1e-9)
+    best: tuple[float, dict[str, Any]] | None = None
+    for feed in feeds.values():
+        fw, fs, fe, fn = feed["bbox"]
+        share = max(0.0, min(east, fe) - max(west, fw)) * max(0.0, min(north, fn) - max(south, fs)) / area
+        if share >= 0.25 and (best is None or share > best[0]):
+            best = (share, feed)
+    return best[1] if best else None
+
+
 def write_project_area(project_id: str, project_name: str, boundary_geojson: dict[str, Any], base: Path | None = None) -> Path:
     """The area file for a project outside Chicago (Level 1): its survey area is the boundary. Returns the area folder."""
     base = base or settings.FORECAST_DIR / "data" / "_project_areas"
@@ -271,6 +374,9 @@ def write_project_area(project_id: str, project_name: str, boundary_geojson: dic
         "weather_stations": "auto",
         "traffic_counts": "idot",  # Illinois counts; outside Illinois the box finds none, so traffic shows as missing
     }
+    feed = regional_bus_feed(_geometry_box(boundary_geojson))
+    if feed:  # a transit feed covers this project: its routes become the bus-route risk factor
+        area["bus_routes"] = {k: feed[k] for k in ("gtfs_url", "route_fields", "name_fields", "licence")}
     (base / f"{key}.yaml").write_text(
         "# Written by the app for one project (F4b). Do not edit by hand.\n" + yaml.safe_dump(area, sort_keys=False), encoding="utf-8"
     )

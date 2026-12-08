@@ -1,0 +1,19 @@
+# Public transit feeds (GTFS) that the app offers to projects outside Chicago, chosen by where the project's boundary lies.
+# A project gets a feed's routes when at least a quarter of the project's box lies inside the feed's box (bbox: west, south, east, north).
+# The bus-route count is a risk factor, so it can raise a Level 1 level. A feed that cannot be downloaded never stops a set-up.
+# Kept apart from sources.yaml on purpose: changing that file changes the model fingerprints.
+feeds:
+  ozark_regional_transit:
+    name: Ozark Regional Transit (Fayetteville / Springdale / Rogers)
+    bbox: [-94.5, 35.8, -93.7, 36.5]
+    gtfs_url: https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip
+    route_fields: [route]
+    name_fields: [name]
+    licence: Ozark Regional Transit public GTFS feed (no licence stated on the feed; checked 2026-11-30), research use
+  rock_region_metro:
+    name: Rock Region Metro (Little Rock / North Little Rock, Pulaski County)
+    bbox: [-92.7, 34.5, -91.9, 35.05]
+    gtfs_url: https://rrmetrotrack.org/gtfs.zip
+    route_fields: [route]
+    name_fields: [name]
+    licence: Rock Region Metro public GTFS feed (no licence stated on the feed; licence not checked), research use

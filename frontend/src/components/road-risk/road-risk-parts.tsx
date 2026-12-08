@@ -150,8 +150,8 @@ export function WeatherStrip({ weather }: { weather: Weather }) {
           <p className="font-medium">Recent weather (up to {formatWeatherDay(recent.up_to ?? dayBefore(recent.as_of))})</p>
           {recent.estimated_from ? (
             <p className="text-xs text-asphalt-500">
-              Days from {formatWeatherDay(recent.estimated_from)} are estimates (Open-Meteo.com, CC BY 4.0), not weather station readings: the
-              station files are a few days behind.
+              Days from {formatWeatherDay(recent.estimated_from)} are estimates (Open-Meteo.com, CC BY 4.0, or preliminary NOAA station data), not final weather
+              station readings: the station files are a few days behind.
             </p>
           ) : (
             isStale(recent.up_to ?? dayBefore(recent.as_of)) && (

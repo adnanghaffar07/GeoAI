@@ -208,3 +208,37 @@ def test_new_reports_weather_and_weekly_levels(tmp_path):
         assert live.in_chicago(conn, "SRID=4326;POINT(-87.695 41.805)") is True
         assert live.in_chicago(conn, "SRID=4326;POINT(-88.15 41.75)") is False
         conn.rollback()
+
+
+def _square(west, south, size=0.01):
+    east, north = west + size, south + size
+    return {"type": "Polygon", "coordinates": [[[west, south], [east, south], [east, north], [west, north], [west, south]]]}
+
+
+def test_project_area_gets_the_transit_feed_that_covers_it(tmp_path):
+    from forecasting import areas
+
+    for name, west, south, expected in [
+        ("fayetteville", -94.17, 36.06, "passio3.com/ozark"),
+        ("little rock", -92.30, 34.74, "rrmetrotrack.org"),
+    ]:
+        pid = f"{abs(hash(name)) % 10**8:08d}-0000-4000-8000-000000000000"
+        folder = live.write_project_area(pid, name, _square(west, south), base=tmp_path)
+        src = areas.sources_for(live.project_area_key(pid), areas_dir=folder)
+        assert expected in src["bus_routes"]["gtfs_url"], name
+        assert src["bus_routes"]["licence"] and src["bus_routes"]["route_fields"] == ["route"]
+
+
+def test_project_area_outside_every_feed_has_no_bus_routes(tmp_path):
+    from forecasting import areas
+
+    pid = "2a2b2c2d-0000-4000-8000-000000000000"
+    folder = live.write_project_area(pid, "Illinois", _square(-88.2, 41.7), base=tmp_path)
+    assert "bus_routes" not in areas.sources_for(live.project_area_key(pid), areas_dir=folder)
+    assert live.regional_bus_feed(None) is None
+
+
+def test_feed_choice_needs_a_quarter_of_the_project_inside_the_feed_box():
+    feeds = {"a": {"bbox": [0, 0, 1, 1], "gtfs_url": "u"}}
+    assert live.regional_bus_feed((0.9, 0.0, 1.1, 0.2), feeds) is feeds["a"]  # half inside
+    assert live.regional_bus_feed((0.95, 0.0, 1.95, 1.0), feeds) is None  # a twentieth inside

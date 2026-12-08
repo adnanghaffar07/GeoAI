@@ -163,7 +163,7 @@ class RecentWeatherOut(BaseModel):
     as_of: date
     values: list[FactorOut]
     up_to: date | None = None  # the newest weather day behind these values
-    estimated_from: date | None = None  # days from here on are estimated (Open-Meteo), not station readings
+    estimated_from: date | None = None  # days from here on are estimated (Open-Meteo or NOAA ACIS), not station readings
 
 
 class WeatherOut(BaseModel):
