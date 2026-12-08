@@ -13,7 +13,7 @@ feeds:
   rock_region_metro:
     name: Rock Region Metro (Little Rock / North Little Rock, Pulaski County)
     bbox: [-92.7, 34.5, -91.9, 35.05]
-    gtfs_url: https://rrmetrotrack.org/gtfs.zip
+    gtfs_url: https://gtfs.rrmetro.cadavl.com/RRMETRO/GTFS/GTFS_RRMETRO.zip
     route_fields: [route]
     name_fields: [name]
     licence: Rock Region Metro public GTFS feed (no licence stated on the feed; licence not checked), research use

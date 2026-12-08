@@ -35,10 +35,10 @@ def test_demo_data_builds_every_stage_and_runs_only_once(db: Session) -> None:
     org = db.scalar(select(Organization).where(Organization.name == ORG_NAME))
     assert org is not None
     projects = list(db.scalars(select(Project).where(Project.organization_id == org.id)))
-    assert len(projects) == 3 and all(p.name.startswith("DEMO") for p in projects)
+    assert len(projects) == 3 and all(p.name.startswith("San Francisco") for p in projects)
     assert (
-        db.scalar(select(func.count()).select_from(User).where(User.email.like("%@demo-city.test")))
-        == 5
+        db.scalar(select(func.count()).select_from(User).where(User.email.like("%@pavement-program.example")))
+        == len(demo_data.PEOPLE)
     )
     assert db.scalar(select(func.count()).select_from(Image)) == 15
     statuses = set(db.scalars(select(Finding.review_status)))
@@ -60,3 +60,21 @@ def test_demo_data_builds_every_stage_and_runs_only_once(db: Session) -> None:
 def test_short_password_is_refused(db: Session) -> None:
     with pytest.raises(CommandError, match="Password"):
         build(db, "short")
+
+
+def test_sample_projects_can_go_into_an_existing_administrators_organization(db: Session) -> None:
+    from app.cli import create_organization
+
+    create_organization(db, name="Code Automation", admin_email="owner@example.test", admin_name="Owner", admin_password=PASSWORD)
+    own = db.scalar(select(Organization).where(Organization.name == "Code Automation"))
+    assert own is not None
+    with pytest.raises(CommandError, match="No account"):
+        build(db, PASSWORD, admin_email="nobody@example.test")
+
+    build(db, PASSWORD, admin_email="owner@example.test")
+
+    assert db.scalar(select(Organization).where(Organization.name == ORG_NAME)) is None  # no second organization
+    names = list(db.scalars(select(Project.name).where(Project.organization_id == own.id)))
+    assert len(names) == 3 and all(n.startswith("San Francisco") for n in names)
+    with pytest.raises(CommandError, match="already exist"):
+        build(db, PASSWORD, admin_email="owner@example.test")

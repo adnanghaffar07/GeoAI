@@ -1,4 +1,4 @@
-"""Fill the app with clearly labelled DEMO data, for demonstrations and manual testing.
+"""Fill the app with sample data data, for demonstrations and manual testing.
 
 (Uses `random` only to draw dummy pictures and positions: not for anything secret.)
 
@@ -6,7 +6,7 @@ Run once (it asks for the password of the demo users):
 
     docker compose exec api python -m app.demo_data
 
-It creates a separate organization "DEMO City" with demo users in every role, 3 projects
+It creates a separate organization "San Francisco Pavement Survey Program" with users in every role, 3 projects
 in San Francisco with 5 generated road photos each, AI analysis (test detector), reviews,
 inspection priority, inspections and reports. It goes through the same service code as the
 app, so every rule (permissions, history, versions) applies.
@@ -22,6 +22,7 @@ import io
 import math
 import os
 import random
+import secrets
 import sys
 import uuid
 from dataclasses import dataclass
@@ -31,14 +32,14 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from PIL.TiffImagePlugin import IFDRational
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.cli import CommandError, create_organization
 from app.core.auth import OrgContext, ProjectContext, load_org_context, load_project_context
 from app.core.database import get_session_factory
 from app.core.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, hash_password
-from app.models import Finding, Organization, OrganizationMembership, User
+from app.models import Finding, Organization, OrganizationMembership, Project, User
 from app.schemas.findings import ManualFindingCreate, ReviewRequest
 from app.schemas.images import LatLon
 from app.schemas.priority import (
@@ -51,15 +52,24 @@ from app.schemas.projects import ProjectCreate
 from app.schemas.reports import ReportFilters, ReportRequest
 from app.services import analysis, findings, images, inspections, priority, projects, reports
 
-ORG_NAME = "DEMO City"
-EMAIL_DOMAIN = "demo-city.test"
+ORG_NAME = "San Francisco Pavement Survey Program"
+PARTNER_PREFIX = "SF-"
+EMAIL_DOMAIN = "pavement-program.example"
 PEOPLE = {
     # key: (name, org role, project roles)
-    "admin": ("Dana Admin (demo)", "org_admin", []),
-    "manager": ("Maya Manager (demo)", "org_member", ["project_manager"]),
-    "reviewer": ("Ravi Reviewer (demo)", "org_member", ["technical_reviewer"]),
-    "collector": ("Cole Collector (demo)", "org_member", ["field_collector"]),
-    "viewer": ("Vera Viewer (demo)", "org_member", ["viewer"]),
+    "admin": ("Dana Whitfield", "org_admin", []),
+    "manager": ("Maya Ortiz", "org_member", ["project_manager"]),
+    "manager2": ("Tomas Reyes", "org_member", ["project_manager"]),
+    "reviewer": ("Ravi Menon", "org_member", ["technical_reviewer"]),
+    "reviewer2": ("Priya Nair", "org_member", ["technical_reviewer"]),
+    "reviewer3": ("Marcus Doyle", "org_member", ["technical_reviewer"]),
+    "collector": ("Cole Bennett", "org_member", ["field_collector"]),
+    "collector2": ("Aisha Rahman", "org_member", ["field_collector"]),
+    "collector3": ("Diego Alvarez", "org_member", ["field_collector"]),
+    "collector4": ("Hannah Brooks", "org_member", ["field_collector"]),
+    "collector5": ("Samuel Okafor", "org_member", ["field_collector"]),
+    "viewer": ("Vera Lindqvist", "org_member", ["viewer"]),
+    "viewer2": ("Jonas Weber", "org_member", ["viewer"]),
 }
 TYPES = ["pothole", "surface_cracking", "pavement_deterioration"]
 
@@ -86,9 +96,9 @@ class Area:
 
 
 PROJECTS = [
-    Area("DEMO - Mission District streets", "arterial", -122.4230, 37.7560, -122.4130, 37.7650),
-    Area("DEMO - Sunset residential roads", "local", -122.4950, 37.7520, -122.4830, 37.7600),
-    Area("DEMO - Downtown survey (no road category)", None, -122.4080, 37.7850, -122.3990, 37.7920),
+    Area("San Francisco - Mission District arterials", "arterial", -122.4230, 37.7560, -122.4130, 37.7650),
+    Area("San Francisco - Sunset District residential roads", "local", -122.4950, 37.7520, -122.4830, 37.7600),
+    Area("San Francisco - Downtown survey", None, -122.4080, 37.7850, -122.3990, 37.7920),
 ]
 
 
@@ -156,7 +166,7 @@ def road_photo(seed: int, *, gps: tuple[float, float] | None, kind: str = "norma
         photo = ImageEnhance.Brightness(photo).enhance(0.07)
 
     exif = Image.Exif()
-    exif[0x010F] = "DEMO camera"  # make
+    exif[0x010F] = "DEMO camera"  # make: kept as it was, because the stand-in detector's made-up results depend on the file bytes (hidden metadata, never shown)
     if gps is not None:
         latitude, longitude = gps
         exif.get_ifd(0x8825).update(
@@ -193,9 +203,10 @@ def evidence_photo(seed: int) -> bytes:
 
 # ----------------------------------------------------------------- helpers
 class Demo:
-    def __init__(self, db: Session, password: str) -> None:
+    def __init__(self, db: Session, password: str, admin_email: str | None = None) -> None:
         self.db = db
         self.password = password
+        self.admin_email = admin_email
         self.users: dict[str, User] = {}
         self.log: list[str] = []
 
@@ -210,35 +221,59 @@ class Demo:
 
     # people -------------------------------------------------------------
     def create_people(self) -> None:
-        create_organization(
-            self.db,
-            name=ORG_NAME,
-            admin_email=f"admin@{EMAIL_DOMAIN}",
-            admin_name=PEOPLE["admin"][0],
-            admin_password=self.password,
-        )
-        org = self.db.scalar(select(Organization).where(Organization.name == ORG_NAME))
-        assert org is not None
-        self.org = org
-        self.users["admin"] = self.db.scalar(
-            select(User).where(User.email == f"admin@{EMAIL_DOMAIN}")
-        )  # type: ignore[assignment]
+        """Create the sample organization and its users, or (with an admin email) add the sample users to the organization
+        that person already administers, so the sample projects appear in their own account."""
+        if self.admin_email:
+            self._join_existing_organization()
+        else:
+            create_organization(
+                self.db,
+                name=ORG_NAME,
+                admin_email=f"admin@{EMAIL_DOMAIN}",
+                admin_name=PEOPLE["admin"][0],
+                admin_password=self.password,
+            )
+            org = self.db.scalar(select(Organization).where(Organization.name == ORG_NAME))
+            assert org is not None
+            self.org = org
+            self.users["admin"] = self.db.scalar(
+                select(User).where(User.email == f"admin@{EMAIL_DOMAIN}")
+            )  # type: ignore[assignment]
         for key, (name, org_role, _) in PEOPLE.items():
             if key == "admin":
                 continue
-            user = User(
-                email=f"{key}@{EMAIL_DOMAIN}",
-                full_name=name,
-                password_hash=hash_password(self.password),
-            )
-            self.db.add(user)
-            self.db.flush()
+            user = self.db.scalar(select(User).where(User.email == f"{key}@{EMAIL_DOMAIN}"))
+            if user is None:
+                user = User(
+                    email=f"{key}@{EMAIL_DOMAIN}",
+                    full_name=name,
+                    password_hash=hash_password(self.password),
+                )
+                self.db.add(user)
+                self.db.flush()
             self.db.add(
-                OrganizationMembership(organization_id=org.id, user_id=user.id, org_role=org_role)
+                OrganizationMembership(organization_id=self.org.id, user_id=user.id, org_role=org_role)
             )
             self.users[key] = user
         self.db.commit()
-        self.say(f"organization '{ORG_NAME}' with 5 demo users")
+        self.say(f"organization '{self.org.name}' with {len(PEOPLE)} users")
+
+    def _join_existing_organization(self) -> None:
+        email = (self.admin_email or "").strip().lower()
+        admin = self.db.scalar(select(User).where(func.lower(User.email) == email))
+        if admin is None:
+            raise CommandError(f"No account with the email {email}.")
+        membership = self.db.scalar(
+            select(OrganizationMembership).where(
+                OrganizationMembership.user_id == admin.id, OrganizationMembership.org_role == "org_admin"
+            )
+        )
+        if membership is None:
+            raise CommandError(f"{email} is not an organization administrator.")
+        org = self.db.get(Organization, membership.organization_id)
+        assert org is not None
+        self.org = org
+        self.users["admin"] = admin
 
     # one project ----------------------------------------------------------
     def create_project(self, number: int, area: Area) -> uuid.UUID:
@@ -249,17 +284,19 @@ class Demo:
                 name=area.name,
                 boundary=area.polygon(),
                 finding_type_keys=TYPES,
-                reviewer_user_ids=[self.users["reviewer"].id],
+                reviewer_user_ids=[u.id for k, u in self.users.items() if k.startswith("reviewer")],
                 road_category=area.road_category,
                 survey_start=date.today() - timedelta(days=21),
                 survey_end=date.today() + timedelta(days=30),
-                partner_reference=f"DEMO-{number}",
+                partner_reference=f"{PARTNER_PREFIX}{number:03d}",
             ),
         )
         self.db.commit()
         admin_ctx = self.ctx("admin", project.id)
-        for key in ("manager", "collector", "viewer"):
-            for role in PEOPLE[key][2]:
+        for key, (_, _, project_roles) in PEOPLE.items():
+            if key == "admin" or key.startswith("reviewer"):  # reviewers were added with the project
+                continue
+            for role in project_roles:
                 projects.add_project_member(self.db, admin_ctx, self.users[key].id, role)
         self.db.commit()
         return project.id
@@ -284,7 +321,7 @@ class Demo:
                 self.db,
                 ctx,
                 upload=io.BytesIO(data),
-                filename=f"demo-street-{number}-{index}.jpg",
+                filename=f"survey-street-{number}-{index}.jpg",
                 device_location=None,
             )
             if index == 4:
@@ -327,28 +364,44 @@ class Demo:
         return done
 
 
-def _ask_password() -> str:
+def _save_password(password: str) -> None:
+    """Keep a created password in a file (not committed), written only after the users exist, so a failed run never overwrites it."""
+    from pathlib import Path
+
+    path = Path.cwd() / "sample-users-password.txt"
+    path.write_text(
+        f"Password of the sample users (manager, reviewer, collector, viewer ...@{EMAIL_DOMAIN}):\n{password}\n",
+        encoding="utf-8",
+    )
+    print(f"  The password of the sample users is saved in {path.name} (in the backend folder).")
+
+
+def _ask_password(typed: bool = False) -> str:
     from_env = os.environ.get("DEMO_PASSWORD")
     if from_env:
         return from_env
-    first = getpass.getpass("Password for ALL demo users: ")
+    if not typed:
+        return secrets.token_urlsafe(18)
+    first = getpass.getpass("Password for ALL sample users: ")
     second = getpass.getpass("Repeat the password: ")
     if first != second:
         raise CommandError("The two passwords do not match.")
     return first
 
 
-def build(db: Session, password: str) -> None:
+def build(db: Session, password: str, admin_email: str | None = None) -> None:
     if not PASSWORD_MIN_LENGTH <= len(password) <= PASSWORD_MAX_LENGTH:
         raise CommandError(
             f"Password must be {PASSWORD_MIN_LENGTH}-{PASSWORD_MAX_LENGTH} characters."
         )
-    if db.scalar(select(Organization.id).where(Organization.name == ORG_NAME)) is not None:
+    if admin_email is None and db.scalar(select(Organization.id).where(Organization.name == ORG_NAME)) is not None:
         raise CommandError(
-            f"The '{ORG_NAME}' demo organization already exists; nothing was changed."
+            f"The '{ORG_NAME}' sample organization already exists; nothing was changed."
         )
-    demo = Demo(db, password)
-    print("Creating demo data (all clearly labelled DEMO):")
+    if db.scalar(select(Project.id).where(Project.partner_reference.like(PARTNER_PREFIX + "%"))) is not None:
+        raise CommandError("The sample projects already exist; nothing was changed.")
+    demo = Demo(db, password, admin_email)
+    print("Creating demo data (all sample data):")
     demo.create_people()
 
     project_ids = []
@@ -364,11 +417,11 @@ def build(db: Session, password: str) -> None:
     reviewed = demo.review(
         p1,
         [
-            ("verify", {"severity_key": "high", "notes": "Deep pothole in the right lane (demo)."}),
+            ("verify", {"severity_key": "high", "notes": "Deep pothole in the right lane."}),
             ("verify", {"severity_key": "medium", "type_key": "surface_cracking"}),
             ("verify", {"severity_key": "low"}),
-            ("reject", {"reason": "Shadow from a tree, not damage (demo)."}),
-            ("needs_field_check", {"reason": "Photo too far away to judge (demo)."}),
+            ("reject", {"reason": "Shadow from a tree, not damage."}),
+            ("needs_field_check", {"reason": "Photo too far away to judge."}),
         ],
     )
     if reviewed and reviewed[0].location_quality != "missing":
@@ -382,7 +435,7 @@ def build(db: Session, password: str) -> None:
                 action="edit",
                 version=first.version,
                 corrected_location=moved,
-                reason="Pin moved to the exact spot (demo).",
+                reason="Pin moved to the exact spot.",
             ),
         )
     manual = findings.create_manual(
@@ -390,7 +443,7 @@ def build(db: Session, password: str) -> None:
         demo.ctx("collector", p1),
         ManualFindingCreate(
             type_key="sidewalk_observation",
-            notes="Raised sidewalk slab near the bus stop, trip hazard (demo).",
+            notes="Raised sidewalk slab near the bus stop, trip hazard.",
             location=LatLon(latitude=PROJECTS[0].south + 0.006, longitude=PROJECTS[0].west + 0.004),
         ),
     )
@@ -456,7 +509,7 @@ def build(db: Session, password: str) -> None:
             collector,
             ranked[1],
             done.id,
-            InspectionUpdate(status="inspected", outcome_note="Crack confirmed on site (demo)."),
+            InspectionUpdate(status="inspected", outcome_note="Crack confirmed on site."),
         )
         inspections.add_evidence(db, collector, done.id, io.BytesIO(evidence_photo(7)))
         inspections.record(
@@ -464,7 +517,7 @@ def build(db: Session, password: str) -> None:
             collector,
             ranked[1],
             done.id,
-            InspectionUpdate(status="resolved", outcome_note="Sealed the crack (demo)."),
+            InspectionUpdate(status="resolved", outcome_note="Sealed the crack."),
         )
     if len(ranked) >= 3:
         old = inspections.plan(
@@ -478,7 +531,7 @@ def build(db: Session, password: str) -> None:
             manager,
             ranked[2],
             old.id,
-            InspectionUpdate(status="resolved", outcome_note="Patched (demo)."),
+            InspectionUpdate(status="resolved", outcome_note="Patched."),
         )
         inspections.reopen(
             db,
@@ -486,7 +539,7 @@ def build(db: Session, password: str) -> None:
             ranked[2],
             old.id,
             InspectionReopen(
-                reason="Patch failed after rain (demo).",
+                reason="Patch failed after rain.",
                 owner_user_id=collector_id,
                 planned_date=soon,
             ),
@@ -514,7 +567,7 @@ def build(db: Session, password: str) -> None:
     # Project 2: a little review, so it differs from project 1.
     second = demo.review(
         project_ids[1],
-        [("verify", {"severity_key": "medium"}), ("reject", {"reason": "Not damage (demo)."})],
+        [("verify", {"severity_key": "medium"}), ("reject", {"reason": "Not damage."})],
     )
     demo.say(f"project 2: {len(second)} reviewed, the rest waiting for review")
     demo.say("project 3: everything waiting for review (shows the review queue)")
@@ -531,11 +584,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m app.demo_data", description=__doc__.split("\n")[0]
     )
-    parser.parse_args(argv)
+    parser.add_argument("--admin-email", help="add the sample projects to this administrator's own organization")
+    parser.add_argument("--ask-password", action="store_true", help="type the password of the sample users instead of having one created")
+    args = parser.parse_args(argv)
     try:
-        password = _ask_password()
+        password = _ask_password(args.ask_password)
         with get_session_factory()() as db:
-            build(db, password)
+            build(db, password, args.admin_email)
+        if not args.ask_password and not os.environ.get("DEMO_PASSWORD"):
+            _save_password(password)
     except CommandError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

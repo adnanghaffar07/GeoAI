@@ -36,5 +36,5 @@ Step "2 of 5: download the bus routes" @("-m", "forecasting.run", "--area", "lit
 Step "3 of 5: load into the database" @("-m", "forecasting.run", "--area", "little_rock", "load")
 Step "4 of 5: Level 1 risk factors" @("-m", "forecasting.run", "--area", "little_rock", "level1")
 Say ""
-Say "=== 6 of 5: done ==="
+Say "=== 5 of 5: done ==="
 Say "All steps finished. Open ml\forecasting\reports\little_rock\level1-risk-factors.md: look for the bus routes line."

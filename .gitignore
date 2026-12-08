@@ -55,3 +55,8 @@ backend/research_downloads/
 backend/arkansas_research_check*.log
 
 backend/db-size-*.log
+
+# road photos downloaded for sample data (not committed)
+backend/sample-photos/
+backend/demo-history.log
+backend/sample-users-password.txt

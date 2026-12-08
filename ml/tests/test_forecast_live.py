@@ -220,7 +220,7 @@ def test_project_area_gets_the_transit_feed_that_covers_it(tmp_path):
 
     for name, west, south, expected in [
         ("fayetteville", -94.17, 36.06, "passio3.com/ozark"),
-        ("little rock", -92.30, 34.74, "rrmetrotrack.org"),
+        ("little rock", -92.30, 34.74, "cadavl.com/RRMETRO"),
     ]:
         pid = f"{abs(hash(name)) % 10**8:08d}-0000-4000-8000-000000000000"
         folder = live.write_project_area(pid, name, _square(west, south), base=tmp_path)
