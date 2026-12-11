@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://brunette-egg-valve-gold.trycloudflare.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://sends-zus-derived-friendship.trycloudflare.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
