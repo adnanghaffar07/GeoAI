@@ -83,6 +83,28 @@ These replace the "not confirmed" marks above where they differ.
 2. New cities for locked transfer tests of the Chicago model, each tested once: Washington DC (clean type, CC BY 4.0), Kansas City (Public Domain, freeze-thaw climate), Memphis (nearest to Arkansas, licence to confirm). A pass supports a labelled estimate only for that city; it does not give Arkansas a tested percentage.
 3. Arkansas Level 1: ARDOT traffic counts now, ARDOT pavement layers after round 4.
 
+## 6b. Results of round 4 (2026-12-11, `scripts\dataset-check-round4.bat`)
+
+**ARDOT pavement layers are public and rich (state highways only).** Under `gis.ardot.gov/referenced/rest/services/Maintenance_PAV`:
+- `PavementHistory_2024` (layer 0): one row per 0.1-mile segment, with **yearly PCI, IRI, rutting, faulting, structural and environmental cracking for 2008 to 2024**, plus the survey date per year (earliest 2013, latest July 2025) and construction and surface notes for 2022 to 2024. Rows in the boxes: 3,641 (Little Rock), 1,168 (Fayetteville). `DBO_PAVEMENTHISTORY_2024` is a copy.
+- `PPCI_100ft_2024` (layer 3) and `Partial_PCI_2024_100ft`: one row per 100 ft, with IRI, rutting, cracking by type, Arkansas PCI, surface type, lanes, speed limit, ADT, truck data, and **Year_Last_Construction, Last_Overlay_Thickness, YearBuilt, YearRecon**. Rows in the boxes: 17,237 (Little Rock), 5,798 (Fayetteville). How well the year fields are filled was not checked.
+- `Pavement_Condition_2025` and `_2026` (Condition Simplified layers): one row per route section, with median PCI, IRI, rutting and cracking index. `Maintenance_AM/PCI`: yearly federal and Arkansas PCI layers, 2014 to 2023.
+- `SIR_TIS/ADTLinear`: traffic counts by station (1,005 in Little Rock, 277 in Fayetteville), 1986 onward, with truck percent.
+- The full "Condition" layers of Pavement_Condition_2025 and _2026 answered "400 invalid or missing input" (not worked around; the simplified layers work).
+- No licence or copyright text is stated on any of them. Treat as research use until ARDOT confirms.
+- **Limit:** state highways and a few routes only, not city streets. It gives Little Rock and Fayetteville much better Level 1 factors (condition, roughness, cracking, age, traffic) on those roads. It does not give any pothole history, so both stay Level 1.
+
+**Washington DC.** All yearly layers exist from 2009. Pothole rows per year: 2009: 35; 2010: 261; 2011: 76; 2012: 1,510; 2013: 2,491; 2014: 11,402; 2015: 16,872; 2016: 11,402; 2017: 6,947; 2018: 10,875; 2019: 14,119; 2020: 3,902; 2021: 3,409; 2022: 3,484; 2023: 2,891; 2024: 3,267; 2025: 4,360; 2026: 5,696 (year in progress). 2009 to 2013 look like a young system, so use 2014 onward (about 12 years). The 2014 and 2016 counts are identical (11,402); check for a duplicated layer before using them.
+
+**Kansas City: the gap is mostly closed.** `Pothole Tracker 2022` (`frqd-pm5w`) has 41,084 rows from 1 Jan 2022 to 7 Dec 2026, with type, status, open and resolved dates, address and latitude/longitude. Per year: 2022: 8,771; 2023: 7,156; 2024: 9,652; 2025: 9,732; 2026: 5,773. Together with the 2007 to March 2021 dataset, only **April to December 2021** is still missing. The 2024 to 2026 counts differ a little from `d4px-6rwg` (8,550; 9,709; 5,993), so the two use different filters: pick one definition and do not add them together. `Pothole Tracker Map` (`8jgx-ug66`) is a map view of the same rows. `4dxf-rxr3` is the 2019 slice (19,160 rows) of the old dataset.
+
+**Memphis licence: still unknown.** The open data hub search answered but printed no dataset entries, so no licence text was read.
+
+**Updated order of work**
+1. Naperville pavement layers (as before).
+2. ARDOT PavementHistory and 100 ft layers as Level 1 factors for Little Rock and Fayetteville (state highways only). Check the year-fields fill rate first.
+3. Locked transfer tests: DC (2014 to 2026), Kansas City (2007 to March 2021 and 2022 to 2026, with the 2021 gap), Memphis (licence open).
+
 ## 7. Sources
 
 - Memphis 311 service layer: https://maps.memphistn.gov/mapping/rest/services/OPM/COM_311_REQUESTS_OPM/MapServer/0

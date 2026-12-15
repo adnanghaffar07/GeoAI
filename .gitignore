@@ -59,4 +59,5 @@ backend/db-size-*.log
 # road photos downloaded for sample data (not committed)
 backend/sample-photos/
 backend/demo-history.log
+backend/demo-switch-areas.log
 backend/sample-users-password.txt

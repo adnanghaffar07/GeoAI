@@ -258,7 +258,7 @@ def build_history(db: Session, days: int = 30, today: date | None = None, since:
         days = (today - since).days
     if days < 1 or days > 366:
         raise CommandError("Choose a start date between 1 and 366 days ago.")
-    org_ids = set(db.scalars(select(Project.organization_id).where(Project.partner_reference.like(PARTNER_PREFIX + "%"))))
+    org_ids = set(db.scalars(select(Project.organization_id).where(Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None))))
     if not org_ids:
         raise CommandError("The sample projects do not exist. Run `python -m app.demo_data` first.")
     if len(org_ids) > 1:
@@ -267,7 +267,7 @@ def build_history(db: Session, days: int = 30, today: date | None = None, since:
     assert org is not None
     people = _people(db)
     areas = {a.name: a for a in demo_data.PROJECTS}
-    projects = list(db.scalars(select(Project).where(Project.organization_id == org.id, Project.partner_reference.like(PARTNER_PREFIX + "%")).order_by(Project.partner_reference)))
+    projects = list(db.scalars(select(Project).where(Project.organization_id == org.id, Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None)).order_by(Project.partner_reference)))
     if not projects:
         raise CommandError("No sample projects found. Run `python -m app.demo_data` first.")
     files = photo_files(photos)

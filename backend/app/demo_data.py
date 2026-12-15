@@ -6,9 +6,10 @@ Run once (it asks for the password of the demo users):
 
     docker compose exec api python -m app.demo_data
 
-It creates a separate organization "San Francisco Pavement Survey Program" with users in every role, 3 projects
-in San Francisco with 5 generated road photos each, AI analysis (test detector), reviews,
-inspection priority, inspections and reports. It goes through the same service code as the
+It creates a separate organization "Regional Pavement Survey Program" with users in every role, 3 projects
+in areas the software covers (Naperville, Illinois; Little Rock and Fayetteville, Arkansas) with 5 generated
+road photos each, AI analysis (test detector), reviews, inspection priority, inspections and reports.
+(The first sample set was in San Francisco; remove it with `--remove-old-sample`.) It goes through the same service code as the
 app, so every rule (permissions, history, versions) applies.
 
 Everything here is made up: the photos are drawn by this script and their GPS positions are
@@ -52,8 +53,12 @@ from app.schemas.projects import ProjectCreate
 from app.schemas.reports import ReportFilters, ReportRequest
 from app.services import analysis, findings, images, inspections, priority, projects, reports
 
-ORG_NAME = "San Francisco Pavement Survey Program"
-PARTNER_PREFIX = "SF-"
+ORG_NAME = "Regional Pavement Survey Program"
+PARTNER_PREFIX = "SAMPLE-"
+# Earlier sample sets that `--remove-old-sample` removes: (partner reference start, project name start; "" = any name).
+# The very first set used "DEMO-1..3" with names "DEMO - ..."; the second was the San Francisco set "SF-001..003".
+LEGACY_PREFIX = "SF-"
+LEGACY_SETS = (("SF-", ""), ("DEMO-", "DEMO - "))
 EMAIL_DOMAIN = "pavement-program.example"
 PEOPLE = {
     # key: (name, org role, project roles)
@@ -95,10 +100,11 @@ class Area:
         )
 
 
+# Small made-up survey boxes inside three areas the road-risk software covers (made-up positions, not real survey work).
 PROJECTS = [
-    Area("San Francisco - Mission District arterials", "arterial", -122.4230, 37.7560, -122.4130, 37.7650),
-    Area("San Francisco - Sunset District residential roads", "local", -122.4950, 37.7520, -122.4830, 37.7600),
-    Area("San Francisco - Downtown survey", None, -122.4080, 37.7850, -122.3990, 37.7920),
+    Area("Naperville, Illinois - downtown arterials", "arterial", -88.1560, 41.7790, -88.1440, 41.7880),
+    Area("Little Rock, Arkansas - Hillcrest residential roads", "local", -92.3100, 34.7470, -92.2980, 34.7560),
+    Area("Fayetteville, Arkansas - downtown survey", None, -94.1620, 36.0590, -94.1520, 36.0670),
 ]
 
 
@@ -209,6 +215,7 @@ class Demo:
         self.admin_email = admin_email
         self.users: dict[str, User] = {}
         self.log: list[str] = []
+        self.reused_users = False  # True when the sample users already existed (their password is then unchanged)
 
     def say(self, text: str) -> None:
         print(f"  - {text}")
@@ -251,9 +258,18 @@ class Demo:
                 )
                 self.db.add(user)
                 self.db.flush()
-            self.db.add(
-                OrganizationMembership(organization_id=self.org.id, user_id=user.id, org_role=org_role)
+            else:
+                self.reused_users = True
+            already_member = self.db.scalar(
+                select(OrganizationMembership).where(
+                    OrganizationMembership.organization_id == self.org.id,
+                    OrganizationMembership.user_id == user.id,
+                )
             )
+            if already_member is None:
+                self.db.add(
+                    OrganizationMembership(organization_id=self.org.id, user_id=user.id, org_role=org_role)
+                )
             self.users[key] = user
         self.db.commit()
         self.say(f"organization '{self.org.name}' with {len(PEOPLE)} users")
@@ -389,7 +405,50 @@ def _ask_password(typed: bool = False) -> str:
     return first
 
 
-def build(db: Session, password: str, admin_email: str | None = None) -> None:
+def remove_sample_projects(
+    db: Session, admin_email: str, sets: tuple[tuple[str, str], ...] = LEGACY_SETS
+) -> int:
+    """Delete the earlier sample projects (San Francisco "SF-..." and the very first "DEMO - ..." set) in the
+    organization that `admin_email` administers. A set is matched by partner reference AND, where given, by the start of
+    the project name, so a project of the user's own is never caught. It is the same delete as in the app: the projects
+    disappear for everyone, nothing is erased from storage. Returns how many projects were removed."""
+    email = admin_email.strip().lower()
+    admin = db.scalar(select(User).where(func.lower(User.email) == email))
+    if admin is None:
+        raise CommandError(f"No account with the email {email}.")
+    membership = db.scalar(
+        select(OrganizationMembership).where(
+            OrganizationMembership.user_id == admin.id, OrganizationMembership.org_role == "org_admin"
+        )
+    )
+    if membership is None:
+        raise CommandError(f"{email} is not an organization administrator.")
+    todo: list[Project] = []
+    for prefix, name_start in sets:
+        todo.extend(
+            db.scalars(
+                select(Project)
+                .where(
+                    Project.organization_id == membership.organization_id,
+                    Project.partner_reference.like(prefix + "%"),
+                    Project.name.like(name_start + "%"),
+                    Project.deleted_at.is_(None),
+                )
+                .order_by(Project.partner_reference)
+            )
+        )
+    for project in todo:
+        name = project.name
+        projects.delete_project(db, load_project_context(db, admin, project.id), name)
+        db.commit()
+        print(f"  - removed sample project '{name}'")
+    if not todo:
+        print("  No old sample projects to remove.")
+    return len(todo)
+
+
+def build(db: Session, password: str, admin_email: str | None = None) -> bool:
+    """Create the sample set. Returns True when the sample users already existed (their password is then unchanged)."""
     if not PASSWORD_MIN_LENGTH <= len(password) <= PASSWORD_MAX_LENGTH:
         raise CommandError(
             f"Password must be {PASSWORD_MIN_LENGTH}-{PASSWORD_MAX_LENGTH} characters."
@@ -398,7 +457,14 @@ def build(db: Session, password: str, admin_email: str | None = None) -> None:
         raise CommandError(
             f"The '{ORG_NAME}' sample organization already exists; nothing was changed."
         )
-    if db.scalar(select(Project.id).where(Project.partner_reference.like(PARTNER_PREFIX + "%"))) is not None:
+    if (
+        db.scalar(
+            select(Project.id).where(
+                Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None)
+            )
+        )
+        is not None
+    ):
         raise CommandError("The sample projects already exist; nothing was changed.")
     demo = Demo(db, password, admin_email)
     print("Creating demo data (all sample data):")
@@ -572,12 +638,16 @@ def build(db: Session, password: str, admin_email: str | None = None) -> None:
     demo.say(f"project 2: {len(second)} reviewed, the rest waiting for review")
     demo.say("project 3: everything waiting for review (shows the review queue)")
 
-    print(
-        "\nDone. Sign in at http://localhost:5173 with any of these (password: the one you typed):"
+    how = (
+        "unchanged: see backend\\sample-users-password.txt"
+        if demo.reused_users
+        else "the one you typed"
     )
+    print(f"\nDone. Sign in at http://localhost:5173 with any of these (password: {how}):")
     for key, (name, org_role, project_roles) in PEOPLE.items():
         roles = ", ".join(project_roles) or org_role
         print(f"  {key + '@' + EMAIL_DOMAIN:<28} {name:<24} {roles}")
+    return demo.reused_users
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -586,12 +656,40 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--admin-email", help="add the sample projects to this administrator's own organization")
     parser.add_argument("--ask-password", action="store_true", help="type the password of the sample users instead of having one created")
+    parser.add_argument(
+        "--remove-old-sample",
+        action="store_true",
+        help="delete the earlier sample sets (San Francisco 'SF-...' and the first 'DEMO - ...') from the --admin-email organization, then stop",
+    )
+    parser.add_argument(
+        "--remove-new-sample",
+        action="store_true",
+        help="delete the current sample projects (SAMPLE-...) from the --admin-email organization, then stop (to start over after a failed build)",
+    )
     args = parser.parse_args(argv)
     try:
+        if args.remove_new_sample:
+            if not args.admin_email:
+                raise CommandError("Add --admin-email <the administrator's email> so I know which organization to clean.")
+            print("Removing the current sample projects:")
+            with get_session_factory()() as db:
+                removed = remove_sample_projects(db, args.admin_email, ((PARTNER_PREFIX, ""),))
+            print(f"Done. {removed} project(s) removed.")
+            return 0
+        if args.remove_old_sample:
+            if not args.admin_email:
+                raise CommandError("Add --admin-email <the administrator's email> so I know which organization to clean.")
+            print("Removing the old sample projects:")
+            with get_session_factory()() as db:
+                removed = remove_sample_projects(db, args.admin_email)
+            print(f"Done. {removed} project(s) removed.")
+            return 0
         password = _ask_password(args.ask_password)
         with get_session_factory()() as db:
-            build(db, password, args.admin_email)
-        if not args.ask_password and not os.environ.get("DEMO_PASSWORD"):
+            reused = build(db, password, args.admin_email)
+        if reused:
+            print("  The sample users already existed, so their password is unchanged (sample-users-password.txt still applies).")
+        elif not args.ask_password and not os.environ.get("DEMO_PASSWORD"):
             _save_password(password)
     except CommandError as exc:
         print(f"Error: {exc}", file=sys.stderr)
