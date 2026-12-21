@@ -1,0 +1,103 @@
+{
+  "area": "p_5ff01829874e",
+  "name": "Peoria County Street Condition Survey - Downtown Peoria",
+  "level": 1,
+  "schema": "p_5ff01829874e",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -89.6,
+    "min_lat": 40.685,
+    "max_lon": -89.58,
+    "max_lat": 40.702
+  },
+  "area_km2": 0.7,
+  "osm_extract": "2026-12-16T17:17:07Z",
+  "sections_before_boundary_cut": 633,
+  "km_before_boundary_cut": 50.7,
+  "weather": {
+    "stations": [
+      {
+        "id": "USW00014842",
+        "name": "General Wayne A Downing Intl A",
+        "lat": 40.6675,
+        "lon": -89.6842
+      },
+      {
+        "id": "USC00111836",
+        "name": "Congerville 2Nw",
+        "lat": 40.6211,
+        "lon": -89.2414
+      }
+    ],
+    "snow_station": "USW00014842",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 2,
+      "measured": [
+        {
+          "id": "USW00014842",
+          "lat": 40.6675,
+          "lon": -89.6842,
+          "state": "IL",
+          "name": "GENERAL WAYNE A DOWNING INTL A",
+          "distance_km": 7.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.999,
+            "rain": 1.0,
+            "snow": 0.999
+          },
+          "file_sha256": "7e912d04e5d7ba2d8b23009a1a83dfddd35609dba190b59464bce181804265bf"
+        },
+        {
+          "id": "USC00111836",
+          "lat": 40.6211,
+          "lon": -89.2414,
+          "state": "IL",
+          "name": "CONGERVILLE 2NW",
+          "distance_km": 29.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.99,
+            "rain": 0.993,
+            "snow": 0.926
+          },
+          "file_sha256": "a2d34c2f25eb363b1854a7dbfe9fb2c39ad09b8573c6c89ec9b4871810f95cfa"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USW00014842",
+          "name": "General Wayne A Downing Intl A",
+          "lat": 40.6675,
+          "lon": -89.6842
+        },
+        {
+          "id": "USC00111836",
+          "name": "Congerville 2Nw",
+          "lat": 40.6211,
+          "lon": -89.2414
+        }
+      ],
+      "snow_station": "USW00014842",
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

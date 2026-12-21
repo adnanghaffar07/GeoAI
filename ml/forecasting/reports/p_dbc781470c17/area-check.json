@@ -1,0 +1,145 @@
+{
+  "area": "p_dbc781470c17",
+  "name": "Champaign County Street Assessment - Downtown Champaign",
+  "level": 1,
+  "schema": "p_dbc781470c17",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -88.254,
+    "min_lat": 40.108,
+    "max_lon": -88.234,
+    "max_lat": 40.125
+  },
+  "area_km2": 0.7,
+  "osm_extract": "2026-12-16T17:21:18Z",
+  "sections_before_boundary_cut": 722,
+  "km_before_boundary_cut": 60.7,
+  "weather": {
+    "stations": [
+      {
+        "id": "USC00118740",
+        "name": "Champaign 3S",
+        "lat": 40.0842,
+        "lon": -88.2403
+      },
+      {
+        "id": "USW00094870",
+        "name": "Champaign Urbana Willard Ap",
+        "lat": 40.0325,
+        "lon": -88.2756
+      },
+      {
+        "id": "USW00054808",
+        "name": "Champaign 9 Sw",
+        "lat": 40.0528,
+        "lon": -88.3728
+      }
+    ],
+    "snow_station": "USC00118740",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 4,
+      "measured": [
+        {
+          "id": "USC00118740",
+          "lat": 40.0842,
+          "lon": -88.2403,
+          "state": "IL",
+          "name": "CHAMPAIGN 3S",
+          "distance_km": 2.6,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.987,
+            "rain": 0.999,
+            "snow": 1.0
+          },
+          "file_sha256": "5b2dcc6b2c7b79929abe6596e0118b29fe3cc673de6b33eba07af68835af7638"
+        },
+        {
+          "id": "USW00094870",
+          "lat": 40.0325,
+          "lon": -88.2756,
+          "state": "IL",
+          "name": "CHAMPAIGN URBANA WILLARD AP",
+          "distance_km": 8.6,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.995,
+            "rain": 0.988,
+            "snow": 0.008
+          },
+          "file_sha256": "8b4e6fe5b33dad35761dfed9a41718ba001b0ad00c25af50ead36700943e736f"
+        },
+        {
+          "id": "USW00054808",
+          "lat": 40.0528,
+          "lon": -88.3728,
+          "state": "IL",
+          "name": "CHAMPAIGN 9 SW",
+          "distance_km": 11.8,
+          "has_snow": false,
+          "share": {
+            "temperature": 0.997,
+            "rain": 0.954,
+            "snow": 0.0
+          },
+          "file_sha256": "bd388ed6a712dc12ddf2a5b4e99d2adaceeb3d4804463d668ccdc1b1772b686e"
+        },
+        {
+          "id": "USC00116344",
+          "lat": 40.11,
+          "lon": -87.9567,
+          "state": "IL",
+          "name": "OGDEN",
+          "distance_km": 23.6,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.998,
+            "rain": 0.999,
+            "snow": 1.0
+          },
+          "file_sha256": "32ddda649810dcd6e8516be9a4b587d66593b16a631c80af79fef75ac9fb97ee"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USC00118740",
+          "name": "Champaign 3S",
+          "lat": 40.0842,
+          "lon": -88.2403
+        },
+        {
+          "id": "USW00094870",
+          "name": "Champaign Urbana Willard Ap",
+          "lat": 40.0325,
+          "lon": -88.2756
+        },
+        {
+          "id": "USW00054808",
+          "name": "Champaign 9 Sw",
+          "lat": 40.0528,
+          "lon": -88.3728
+        }
+      ],
+      "snow_station": "USC00118740",
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://task-cleared-scheme-entrepreneurs.trycloudflare.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://tutorials-catalogs-ins-automotive.trycloudflare.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

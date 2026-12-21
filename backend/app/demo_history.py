@@ -42,7 +42,9 @@ from app.schemas.priority import InspectionPlan, InspectionUpdate
 from app.services import analysis, findings, images, inspections
 from app.services.dashboard import WAITING
 from app.storage import StorageUnavailableError
+from app.storage import exists as _file_exists
 
+FIELD_PREFIX = "field-survey-"  # file names of the extra photos added by add_photo_batch
 PREFIX = "daily-survey-"  # file names of the daily photos (the first sample photos are called survey-street-...)
 STAMPED = ("created_at", "queued_at", "added_at", "computed_at", "updated_at")
 SEVERITIES = ["low", "medium", "high"]
@@ -160,6 +162,44 @@ def _upload_with_retries(db: Session, collector: Any, data: bytes, filename: str
             _time.sleep(5 * attempt)
 
 
+def _review_day(db: Session, clock: FakeClock, people: dict[str, list[User]], project: Project, day: date, today: date, rng: random.Random, manager: Any, reviewers: list[Any], stats: dict[str, int]) -> dict[str, int]:
+    """The rest of a sample day: reviewers work through the AI suggestions, the manager plans inspections."""
+    # afternoon: the reviewer works through the suggestions (the newest days are left waiting more often)
+    leave_waiting = 0.05 + 0.5 * max(0.0, 1 - (today - day).days / 4)
+    todo = list(db.scalars(select(Finding).where(Finding.project_id == project.id, Finding.origin == "ai", Finding.review_status.in_(WAITING)).order_by(Finding.created_at)))
+    verified: list[Finding] = []
+    for k, finding in enumerate(todo):
+        if rng.random() < leave_waiting:
+            continue
+        clock.set(day, 13 + k % 5, rng.randint(0, 59))
+        choice = rng.choices(["verify", "reject", "needs_field_check"], [0.65, 0.2, 0.15])[0]
+        body: dict[str, Any] = {"action": choice, "version": finding.version}
+        if choice == "verify":
+            body["type_key"] = finding.predicted_type_key or rng.choice(TYPES)
+            body["severity_key"] = rng.choices(SEVERITIES, [0.4, 0.4, 0.2])[0]
+        elif choice == "reject":
+            body["reason"] = rng.choice(["Shadow, not damage.", "Old patch, already repaired.", "Not a road surface."])
+        else:
+            body["reason"] = "Too far away to judge."
+        done = findings.review(db, rng.choice(reviewers), finding.id, ReviewRequest(**body))
+        if choice == "verify":
+            stats["verified"] += 1
+            verified.append(done)
+        elif choice == "reject":
+            stats["rejected"] += 1
+        else:
+            stats["field_check"] += 1
+
+    # late afternoon: the manager plans inspections for some verified findings
+    clock.set(day, 16, rng.randint(0, 40))
+    for finding in verified:
+        if rng.random() < 0.4:
+            inspections.plan(db, manager, finding, InspectionPlan(owner_user_id=rng.choice(people["collector"]).id, planned_date=day + timedelta(days=rng.randint(1, 4))))
+            stats["inspections"] += 1
+    return stats
+
+
+
 def _fill_day(db: Session, clock: FakeClock, people: dict[str, list[User]], project: Project, number: int, area: Area, day: date, progress: float, today: date, files: list[Path]) -> dict[str, int]:
     rng = random.Random(f"{project.id}-{day}")
     collectors = [load_project_context(db, u, project.id) for u in people["collector"]]
@@ -199,39 +239,7 @@ def _fill_day(db: Session, clock: FakeClock, people: dict[str, list[User]], proj
         analysis.queue_jobs(db, started.jobs, run_now)
         db.expire_all()
 
-    # afternoon: the reviewer works through the suggestions (the newest days are left waiting more often)
-    leave_waiting = 0.05 + 0.5 * max(0.0, 1 - (today - day).days / 4)
-    todo = list(db.scalars(select(Finding).where(Finding.project_id == project.id, Finding.origin == "ai", Finding.review_status.in_(WAITING)).order_by(Finding.created_at)))
-    verified: list[Finding] = []
-    for k, finding in enumerate(todo):
-        if rng.random() < leave_waiting:
-            continue
-        clock.set(day, 13 + k % 5, rng.randint(0, 59))
-        choice = rng.choices(["verify", "reject", "needs_field_check"], [0.65, 0.2, 0.15])[0]
-        body: dict[str, Any] = {"action": choice, "version": finding.version}
-        if choice == "verify":
-            body["type_key"] = finding.predicted_type_key or rng.choice(TYPES)
-            body["severity_key"] = rng.choices(SEVERITIES, [0.4, 0.4, 0.2])[0]
-        elif choice == "reject":
-            body["reason"] = rng.choice(["Shadow, not damage.", "Old patch, already repaired.", "Not a road surface."])
-        else:
-            body["reason"] = "Too far away to judge."
-        done = findings.review(db, rng.choice(reviewers), finding.id, ReviewRequest(**body))
-        if choice == "verify":
-            stats["verified"] += 1
-            verified.append(done)
-        elif choice == "reject":
-            stats["rejected"] += 1
-        else:
-            stats["field_check"] += 1
-
-    # late afternoon: the manager plans inspections for some verified findings
-    clock.set(day, 16, rng.randint(0, 40))
-    for finding in verified:
-        if rng.random() < 0.4:
-            inspections.plan(db, manager, finding, InspectionPlan(owner_user_id=rng.choice(people["collector"]).id, planned_date=day + timedelta(days=rng.randint(1, 4))))
-            stats["inspections"] += 1
-    return stats
+    return _review_day(db, clock, people, project, day, today, rng, manager, reviewers, stats)
 
 
 def _progress_inspections(db: Session, clock: FakeClock, people: dict[str, list[User]], project: Project, day: date) -> None:
@@ -266,7 +274,7 @@ def build_history(db: Session, days: int = 30, today: date | None = None, since:
     org = db.get(Organization, org_ids.pop())
     assert org is not None
     people = _people(db)
-    areas = {a.name: a for a in demo_data.PROJECTS}
+    areas = {a.name: a for a in demo_data.ALL_PROJECTS}
     projects = list(db.scalars(select(Project).where(Project.organization_id == org.id, Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None)).order_by(Project.partner_reference)))
     if not projects:
         raise CommandError("No sample projects found. Run `python -m app.demo_data` first.")
@@ -291,12 +299,185 @@ def build_history(db: Session, days: int = 30, today: date | None = None, since:
     return total
 
 
+def repair_analysis(db: Session, today: date | None = None) -> dict[str, int]:
+    """Analyse sample photos whose analysis failed (for example while the storage refused reads), then do that day's reviews.
+
+    Each photo is handled on the day written in its file name, so the dates stay right. Stops at the first storage problem;
+    run it again later to continue."""
+    from app.models import AnalysisJob
+
+    today = today or date.today()
+    people = _people(db)
+    projects = {p.id: p for p in db.scalars(select(Project).where(Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None)))}
+    rows = db.execute(
+        select(AnalysisJob.id, Image.project_id, Image.original_filename, Image.storage_key)
+        .join(Image, Image.id == AnalysisJob.image_id)
+        .where(Image.project_id.in_(list(projects)), Image.original_filename.like(PREFIX + "%"), AnalysisJob.status != "completed")
+    ).all()
+    present = [row for row in rows if _file_exists(row[3])]
+    skipped = len(rows) - len(present)
+    if skipped:
+        print(f"{skipped} of {len(rows)} photos are skipped: their file is not on this computer's storage (still in the old Backblaze bucket, or lost).", flush=True)
+    if not present:
+        print("Nothing can be analysed yet. Copy the files first with scripts\\storage-move.bat, then run this again.", flush=True)
+        return {"days": 0, "analysed": 0, "failed": skipped, "verified": 0, "rejected": 0, "field_check": 0, "inspections": 0}
+    rows = present
+    by_day: dict[tuple[date, uuid.UUID], list[uuid.UUID]] = {}
+    for job_id, project_id, name, _key in rows:
+        by_day.setdefault((date.fromisoformat(name[len(PREFIX) : len(PREFIX) + 10]), project_id), []).append(job_id)
+    stats = {"days": 0, "analysed": 0, "failed": skipped, "verified": 0, "rejected": 0, "field_check": 0, "inspections": 0}
+    factory = get_session_factory()
+    print(f"{len(rows)} photos still without analysis, on {len(by_day)} project-days.", flush=True)
+    with FakeClock() as clock:
+        for (day, project_id), job_ids in sorted(by_day.items(), key=lambda item: (item[0][0], str(item[0][1]))):
+            project = projects[project_id]
+            clock.set(day, 11, 5)
+            for job_id in job_ids:
+                job = db.get(AnalysisJob, job_id)
+                job.status, job.failure_reason, job.finished_at = "queued", None, None
+                db.commit()
+                try:
+                    with factory() as worker_db:
+                        analysis.run_job(worker_db, job_id)
+                except StorageUnavailableError as error:
+                    db.rollback()
+                    print(f"STOPPED: {error} Fix the storage (or copy the files with scripts\\storage-move.bat) and run this again.", flush=True)
+                    return stats
+                db.expire_all()
+                if db.get(AnalysisJob, job_id).status == "completed":
+                    stats["analysed"] += 1
+                else:
+                    stats["failed"] += 1
+            rng = random.Random(f"{project.id}-{day}-repair")
+            manager = load_project_context(db, rng.choice(people["manager"]), project.id)
+            reviewers = [load_project_context(db, u, project.id) for u in people["reviewer"]]
+            day_stats = _review_day(db, clock, people, project, day, today, rng, manager, reviewers, {"photos": 0, "verified": 0, "rejected": 0, "field_check": 0, "inspections": 0})
+            _progress_inspections(db, clock, people, project, day)
+            for key in ("verified", "rejected", "field_check", "inspections"):
+                stats[key] += day_stats[key]
+            stats["days"] += 1
+            print(f"  {day} {project.name[:40]}: analysed", flush=True)
+    return stats
+
+
+def add_photo_batch(db: Session, folder: Path, total: int, since: date, today: date | None = None, file_offset: int = 0) -> dict[str, int]:
+    """Adds `total` extra photos from a folder over all sample projects and all days since `since` (more on weekdays, more
+    towards today). Each photo is used once; the AI looks at them and the reviewers work through the suggestions, day by day.
+    Safe to run again: it counts what is already there and only adds what is missing (so an interrupted run resumes)."""
+    today = today or date.today()
+    files = photo_files(folder)
+    files = random.Random(7).sample(files, len(files))  # mixed order, the same every run
+    if len(files) < total:
+        print(f"Only {len(files)} photos in {folder}; adding that many instead of {total}.")
+        total = len(files)
+    org_ids = set(db.scalars(select(Project.organization_id).where(Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None))))
+    if len(org_ids) != 1:
+        raise CommandError("Expected the sample projects in exactly one organization. Run `python -m app.demo_data` first.")
+    people = _people(db)
+    areas = {a.name: a for a in demo_data.ALL_PROJECTS}
+    projects = list(db.scalars(select(Project).where(Project.organization_id == org_ids.pop(), Project.partner_reference.like(PARTNER_PREFIX + "%"), Project.deleted_at.is_(None)).order_by(Project.partner_reference)))
+    days = [since + timedelta(days=i) for i in range((today - since).days + 1)]
+    pairs = [(day, number, project) for day in days for number, project in enumerate(projects, start=1)]
+    weights = []
+    for day, number, project in pairs:
+        progress = (day - since).days / max(1, len(days) - 1)
+        busy = 0.35 if day.weekday() >= 5 else 1.0
+        weights.append(busy * (0.7 + 0.6 * progress) * (0.8 + 0.4 * random.Random(f"w-{project.id}").random()))
+    scale = total / sum(weights)
+    targets = [int(w * scale) for w in weights]
+    order = sorted(range(len(pairs)), key=lambda i: -(weights[i] * scale - targets[i]))
+    for i in order[: total - sum(targets)]:
+        targets[i] += 1  # the leftover photos go to the pairs that lost the most by rounding down
+
+    have: dict[tuple[uuid.UUID, date], int] = {}
+    for project_id, name in db.execute(select(Image.project_id, Image.original_filename).where(Image.original_filename.like(FIELD_PREFIX + "%"))):
+        key = (project_id, date.fromisoformat(name[len(FIELD_PREFIX) : len(FIELD_PREFIX) + 10]))
+        have[key] = have.get(key, 0) + 1
+
+    stats = {"photos": 0, "verified": 0, "rejected": 0, "field_check": 0, "inspections": 0}
+    factory = get_session_factory()
+    start = 0
+    with FakeClock() as clock:
+        last_day = None
+        for (day, number, project), target in zip(pairs, targets):
+            first = start
+            start += target
+            existing = have.get((project.id, day), 0)
+            if target <= existing:
+                continue
+            rng = random.Random(f"{project.id}-{day}-field-{existing}")
+            collectors = [load_project_context(db, u, project.id) for u in people["collector"]]
+            manager = load_project_context(db, rng.choice(people["manager"]), project.id)
+            reviewers = [load_project_context(db, u, project.id) for u in people["reviewer"]]
+            area = areas[project.name]
+            new_ids = []
+            for k in range(existing, target):
+                clock.set(day, 8 + k % 4, rng.randint(0, 59))
+                data = real_photo(files[(first + k + file_offset) % len(files)], number * 1_000_000 + day.toordinal() * 400 + k, area.point(rng), day)
+                outcome = _upload_with_retries(db, rng.choice(collectors), data, f"{FIELD_PREFIX}{day}-{number}-{k + 1}.jpg")
+                new_ids.append(outcome.image.id)
+                stats["photos"] += 1
+            clock.set(day, 11, rng.randint(0, 40))
+
+            def run_now(job_id: uuid.UUID) -> None:
+                with factory() as worker_db:
+                    analysis.run_job(worker_db, job_id)
+
+            started = analysis.start_analysis(db, manager, image_ids=new_ids)
+            analysis.queue_jobs(db, started.jobs, run_now)
+            db.expire_all()
+            day_stats = _review_day(db, clock, people, project, day, today, rng, manager, reviewers, {"photos": 0, "verified": 0, "rejected": 0, "field_check": 0, "inspections": 0})
+            _progress_inspections(db, clock, people, project, day)
+            for key in ("verified", "rejected", "field_check", "inspections"):
+                stats[key] += day_stats[key]
+            if day != last_day:
+                last_day = day
+                print(f"  {day}: photos added ({stats['photos']} so far)", flush=True)
+    return stats
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.demo_history", description=__doc__.split("\n")[0])
     parser.add_argument("--days", type=int, default=30, help="how many days back to fill (default 30)")
     parser.add_argument("--since", type=date.fromisoformat, help="first day to fill, YYYY-MM-DD (used instead of --days)")
     parser.add_argument("--photos", type=Path, help="folder of road photos (jpg/png) to use instead of drawn pictures")
+    parser.add_argument("--bulk-photos", type=Path, help="folder with many photos to spread over all sample projects and days (use with --total and --since)")
+    parser.add_argument("--total", type=int, default=10000, help="how many photos --bulk-photos adds (default 10000)")
+    parser.add_argument("--daily", action="store_true", help="add ONE day (--day, default today) with --total photos over all sample projects, with analysis, reviews and inspections")
+    parser.add_argument("--day", type=date.fromisoformat, help="the day for --daily (YYYY-MM-DD, default today)")
+    parser.add_argument("--repair-analysis", action="store_true", help="analyse the photos whose analysis failed, then do their reviews")
     args = parser.parse_args(argv)
+    if args.daily:
+        if not args.bulk_photos:
+            print("Error: --daily needs --bulk-photos <folder>.", file=sys.stderr)
+            return 1
+        day = args.day or date.today()
+        try:
+            with get_session_factory()() as db:
+                total = add_photo_batch(db, args.bulk_photos, args.total, day, today=day, file_offset=day.toordinal() * args.total)
+        except CommandError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        print(f"Day {day} done: {total['photos']} photos added, {total['verified']} verified, {total['rejected']} rejected, {total['field_check']} need a field check, {total['inspections']} inspections planned.")
+        return 0
+    if args.bulk_photos:
+        try:
+            with get_session_factory()() as db:
+                total = add_photo_batch(db, args.bulk_photos, args.total, args.since or date(2026, 11, 1))
+        except CommandError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        print(f"Bulk photos done: {total['photos']} added, {total['verified']} verified, {total['rejected']} rejected, {total['field_check']} need a field check, {total['inspections']} inspections planned.")
+        return 0
+    if args.repair_analysis:
+        try:
+            with get_session_factory()() as db:
+                total = repair_analysis(db)
+        except CommandError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        print(f"Repair done: {total['analysed']} photos analysed, {total['failed']} still failing, {total['verified']} verified, {total['rejected']} rejected, {total['field_check']} need a field check, {total['inspections']} inspections planned.")
+        return 0
     try:
         with get_session_factory()() as db:
             print("Adding daily history (days already filled are skipped):")

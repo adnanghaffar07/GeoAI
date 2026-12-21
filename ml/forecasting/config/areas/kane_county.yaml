@@ -1,0 +1,18 @@
+# Area: Kane County, Illinois (Aurora, Elgin, St. Charles, Geneva, Batavia and the towns and roads between). Level 1 (risk factors) only.
+# Added 2026-12-16 at the team lead's request ("data is still little: add Kane County and 10 more Illinois counties").
+# No county-wide pothole history exists: the only open source is the City of Aurora's 311 layer (its own area, `aurora`);
+# Geneva has too few SeeClickFix reports, St. Charles 1, Elgin 2 (checked 2026-11-24 to 11-27, see counties-expansion-data-research.md).
+# So no tested percentage here: risk factors only. The county is large (about 520 square miles): the area check shows the road count first.
+name: Kane County
+schema: kane_county
+level: 1
+# projected_crs is worked out from the area's centre (NAD83 / UTM zone 16N here)
+
+boundary:
+  # The county boundary in OpenStreetMap: a county-level boundary (admin_level 6) named Kane County inside the State of Illinois.
+  osm_relation_filter: '["boundary"="administrative"]["admin_level"="6"]["name"="Kane County"]'
+  osm_within_filter: '["boundary"="administrative"]["admin_level"="4"]["name"="Illinois"]'
+
+weather_stations: auto                      # chosen by `forecasting.run area-check` (rule D3 in config/sources.yaml)
+
+traffic_counts: idot                        # Illinois traffic counts (regional source in config/sources.yaml)

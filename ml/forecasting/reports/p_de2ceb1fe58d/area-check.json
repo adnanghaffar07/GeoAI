@@ -1,0 +1,62 @@
+{
+  "area": "p_de2ceb1fe58d",
+  "name": "Madison County Arterial Road Inspection - Edwardsville",
+  "level": 1,
+  "schema": "p_de2ceb1fe58d",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -89.964,
+    "min_lat": 38.803,
+    "max_lon": -89.944,
+    "max_lat": 38.82
+  },
+  "area_km2": 0.7,
+  "osm_extract": "2026-12-16T17:45:37Z",
+  "sections_before_boundary_cut": 612,
+  "km_before_boundary_cut": 53.5,
+  "weather": {
+    "stations": [],
+    "snow_station": null,
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 1,
+      "measured": [
+        {
+          "id": "USC00110137",
+          "lat": 38.8669,
+          "lon": -90.1489,
+          "state": "IL",
+          "name": "ALTON - MELVIN PRICE L&D",
+          "distance_km": 16.8,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.712,
+            "rain": 0.964,
+            "snow": 0.816
+          },
+          "file_sha256": "a74fe033341981f240e3a8e22e5117906b21dd462b05134917fe30feebaec2ef"
+        }
+      ],
+      "stations": [],
+      "snow_station": null,
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": false,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

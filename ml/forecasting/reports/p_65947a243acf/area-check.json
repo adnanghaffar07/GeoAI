@@ -1,0 +1,205 @@
+{
+  "area": "p_65947a243acf",
+  "name": "Kane County Pavement Condition Survey - Elgin Core Streets",
+  "level": 1,
+  "schema": "p_65947a243acf",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -88.293,
+    "min_lat": 42.027,
+    "max_lon": -88.273,
+    "max_lat": 42.044
+  },
+  "area_km2": 0.6,
+  "osm_extract": "2026-12-16T17:43:35Z",
+  "sections_before_boundary_cut": 660,
+  "km_before_boundary_cut": 59.8,
+  "weather": {
+    "stations": [
+      {
+        "id": "USC00112736",
+        "name": "Elgin Water",
+        "lat": 42.0628,
+        "lon": -88.2861
+      },
+      {
+        "id": "USC00110442",
+        "name": "Barrington 3Sw",
+        "lat": 42.1153,
+        "lon": -88.1639
+      },
+      {
+        "id": "USW00094892",
+        "name": "Chicago W Chicago Dupage Ap",
+        "lat": 41.8964,
+        "lon": -88.2511
+      }
+    ],
+    "snow_station": "USC00112736",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 8,
+      "measured": [
+        {
+          "id": "USC00112736",
+          "lat": 42.0628,
+          "lon": -88.2861,
+          "state": "IL",
+          "name": "ELGIN WATER",
+          "distance_km": 2.1,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.979,
+            "rain": 0.996,
+            "snow": 0.982
+          },
+          "file_sha256": "e5ef010f171965a8bec2681453ce193a433acb117361b0e22a9cbf69920489ce"
+        },
+        {
+          "id": "USC00110442",
+          "lat": 42.1153,
+          "lon": -88.1639,
+          "state": "IL",
+          "name": "BARRINGTON 3SW",
+          "distance_km": 12.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.982,
+            "rain": 0.99,
+            "snow": 0.809
+          },
+          "file_sha256": "c82dafb6694bea3db4d75311ef9959b595b9148b69632f43436aa155b39aa298"
+        },
+        {
+          "id": "USW00094892",
+          "lat": 41.8964,
+          "lon": -88.2511,
+          "state": "IL",
+          "name": "CHICAGO W CHICAGO DUPAGE AP",
+          "distance_km": 14.6,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.997,
+            "rain": 0.996,
+            "snow": 0.056
+          },
+          "file_sha256": "7a291cdd28c3396cfdbdca33d4ad339f02bdbb72255529cc9ad9a27ce953b77a"
+        },
+        {
+          "id": "USC00112048",
+          "lat": 42.2611,
+          "lon": -88.3953,
+          "state": "IL",
+          "name": "CRYSTAL LAKE 4NW",
+          "distance_km": 25.6,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.824,
+            "rain": 0.819,
+            "snow": 0.865
+          },
+          "file_sha256": "4d2657c3654cacc5de1f176bc54b03e7c097667e7af367ebc26ebae57382b06b"
+        },
+        {
+          "id": "USC00110338",
+          "lat": 41.7803,
+          "lon": -88.3092,
+          "state": "IL",
+          "name": "AURORA WATER",
+          "distance_km": 27.5,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.998,
+            "rain": 0.999,
+            "snow": 0.891
+          },
+          "file_sha256": "d2cc97a24cd7b08fc6cc70b6d1ff1a718ae03c8627790ff067ac86362cb4ceb5"
+        },
+        {
+          "id": "USC00115097",
+          "lat": 41.8128,
+          "lon": -88.0728,
+          "state": "IL",
+          "name": "LISLE - MORTON ARBORETUM",
+          "distance_km": 29.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.966,
+            "rain": 0.983,
+            "snow": 0.993
+          },
+          "file_sha256": "8c693dda188aa548743aff096a0567cccb1d82b815a5851f7192dc38ca5775fe"
+        },
+        {
+          "id": "USW00094846",
+          "lat": 41.9603,
+          "lon": -87.9317,
+          "state": "IL",
+          "name": "CHICAGO OHARE INTL AP",
+          "distance_km": 29.2,
+          "has_snow": true,
+          "share": {
+            "temperature": 1.0,
+            "rain": 1.0,
+            "snow": 1.0
+          },
+          "file_sha256": "7c6517bba835c264abb825f8fc3954ff4e3b1e9439f7a054f21a00181c66ec89"
+        },
+        {
+          "id": "USC00115493",
+          "lat": 42.3097,
+          "lon": -88.2533,
+          "state": "IL",
+          "name": "MCHENRY STRATTON LOCK/DAM",
+          "distance_km": 29.6,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.994,
+            "rain": 0.961,
+            "snow": 0.98
+          },
+          "file_sha256": "6c84d1a3debbcf2af05d9d9f3b16211c724b11d1f038158c181ba89c08980686"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USC00112736",
+          "name": "Elgin Water",
+          "lat": 42.0628,
+          "lon": -88.2861
+        },
+        {
+          "id": "USC00110442",
+          "name": "Barrington 3Sw",
+          "lat": 42.1153,
+          "lon": -88.1639
+        },
+        {
+          "id": "USW00094892",
+          "name": "Chicago W Chicago Dupage Ap",
+          "lat": 41.8964,
+          "lon": -88.2511
+        }
+      ],
+      "snow_station": "USC00112736",
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

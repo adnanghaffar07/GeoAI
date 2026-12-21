@@ -1,0 +1,91 @@
+{
+  "area": "p_5ba3d18f62e3",
+  "name": "St. Clair County Residential Road Survey - Downtown Belleville",
+  "level": 1,
+  "schema": "p_5ba3d18f62e3",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -89.995,
+    "min_lat": 38.512,
+    "max_lon": -89.975,
+    "max_lat": 38.529
+  },
+  "area_km2": 0.7,
+  "osm_extract": "2026-12-16T17:23:19Z",
+  "sections_before_boundary_cut": 604,
+  "km_before_boundary_cut": 55.4,
+  "weather": {
+    "stations": [
+      {
+        "id": "USW00003960",
+        "name": "Cahokia St Louis Dwtn Ap",
+        "lat": 38.5639,
+        "lon": -90.1486
+      }
+    ],
+    "snow_station": "USW00003960",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 2,
+      "measured": [
+        {
+          "id": "USW00013802",
+          "lat": 38.52,
+          "lon": -89.8467,
+          "state": "IL",
+          "name": "BELLEVILLE SIU RSCH",
+          "distance_km": 11.2,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.967,
+            "rain": 0.823,
+            "snow": 0.526
+          },
+          "file_sha256": "3450792072867565e0aaed15b13116b6ec14965309a8443c05d77e92c1555d43"
+        },
+        {
+          "id": "USW00003960",
+          "lat": 38.5639,
+          "lon": -90.1486,
+          "state": "IL",
+          "name": "CAHOKIA ST LOUIS DWTN AP",
+          "distance_km": 13.9,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.995,
+            "rain": 0.982,
+            "snow": 0.892
+          },
+          "file_sha256": "6c701166254daa4ac6ae650d682bd7f186ab1e1070e9fbe70576f26308f8ec75"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USW00003960",
+          "name": "Cahokia St Louis Dwtn Ap",
+          "lat": 38.5639,
+          "lon": -90.1486
+        }
+      ],
+      "snow_station": "USW00003960",
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

@@ -126,3 +126,58 @@ def test_a_removed_new_set_can_be_built_again(db: Session) -> None:
     live = list(db.scalars(select(Project).where(Project.deleted_at.is_(None))))
     assert sorted(p.name for p in live) == sorted(a.name for a in demo_data.PROJECTS)
 
+
+
+def test_county_sample_projects_are_added_once_with_road_risk_switched_on(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.cli import create_organization
+    from app.core import queue
+    from app.models import ForecastSettings
+
+    sent: list[object] = []
+    monkeypatch.setattr(queue, "send_forecast_setup", lambda settings_id: sent.append(settings_id))
+    create_organization(db, name="Code Automation", admin_email="owner@example.test", admin_name="Owner", admin_password=PASSWORD)
+    own = db.scalar(select(Organization).where(Organization.name == "Code Automation"))
+    assert own is not None
+    with pytest.raises(CommandError, match="sample users do not exist"):
+        demo_data.add_county_projects(db, "owner@example.test")
+
+    build(db, PASSWORD, admin_email="owner@example.test")
+    added = demo_data.add_county_projects(db, "owner@example.test")
+
+    assert added == len(demo_data.COUNTY_PROJECTS) == 11
+    refs = sorted(db.scalars(select(Project.partner_reference).where(Project.organization_id == own.id)))
+    assert refs == [demo_data.reference(n) for n in range(1, 15)]
+    names = set(db.scalars(select(Project.name).where(Project.organization_id == own.id)))
+    assert names == {a.name for a in demo_data.ALL_PROJECTS}
+    switched_on = list(db.scalars(select(ForecastSettings).where(ForecastSettings.enabled.is_(True))))
+    assert len(switched_on) == 14  # the first three too
+    assert len(sent) == len([r for r in switched_on if r.status == "setting_up"])
+
+    assert demo_data.add_county_projects(db, "owner@example.test") == 0  # second run: nothing added, nothing queued twice
+    assert len(sent) == len([r for r in switched_on if r.status == "setting_up"])
+
+
+def test_earlier_plain_names_and_sample_references_are_renamed_professionally(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.cli import create_organization
+
+    create_organization(db, name="Code Automation", admin_email="owner@example.test", admin_name="Owner", admin_password=PASSWORD)
+    old_areas = [
+        demo_data.Area(old, a.road_category, a.west, a.south, a.east, a.north)
+        for a, old in zip(demo_data.PROJECTS, demo_data.OLD_NAMES.values(), strict=True)
+    ]
+    monkeypatch.setattr(demo_data, "PROJECTS", old_areas)
+    monkeypatch.setattr(demo_data, "PARTNER_PREFIX", demo_data.LEGACY_SAMPLE_PREFIX)
+    monkeypatch.setattr(demo_data, "reference", lambda n: f"SAMPLE-{n:03d}")
+    build(db, PASSWORD, admin_email="owner@example.test")
+    monkeypatch.undo()
+    monkeypatch.setattr(demo_data, "date", _FixedDate)
+
+    assert demo_data.add_county_projects(db, "owner@example.test", road_risk=False) == 11
+
+    rows = list(db.scalars(select(Project).order_by(Project.partner_reference)))
+    assert [r.partner_reference for r in rows] == [demo_data.reference(n) for n in range(1, 15)]
+    assert {r.name for r in rows} == {a.name for a in demo_data.ALL_PROJECTS}

@@ -1,0 +1,160 @@
+{
+  "area": "p_ea883fbc8c8c",
+  "name": "Rock Island County Street Condition Survey - Downtown Rock Island",
+  "level": 1,
+  "schema": "p_ea883fbc8c8c",
+  "map_zone": "EPSG:26915",
+  "box": {
+    "min_lon": -90.59,
+    "min_lat": 41.501,
+    "max_lon": -90.57,
+    "max_lat": 41.518
+  },
+  "area_km2": 0.6,
+  "osm_extract": "2026-12-16T17:26:23Z",
+  "sections_before_boundary_cut": 452,
+  "km_before_boundary_cut": 43.3,
+  "weather": {
+    "stations": [
+      {
+        "id": "USC00117391",
+        "name": "Rock Is L&D 15",
+        "lat": 41.5181,
+        "lon": -90.5647
+      },
+      {
+        "id": "USW00014923",
+        "name": "Moline Quad City Intl Ap",
+        "lat": 41.4481,
+        "lon": -90.5236
+      },
+      {
+        "id": "USC00132070",
+        "name": "Davenport Wfo",
+        "lat": 41.6119,
+        "lon": -90.5803
+      }
+    ],
+    "snow_station": "USW00014923",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 5,
+      "measured": [
+        {
+          "id": "USC00117391",
+          "lat": 41.5181,
+          "lon": -90.5647,
+          "state": "IL",
+          "name": "ROCK IS L&D 15",
+          "distance_km": 0.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.947,
+            "rain": 0.995,
+            "snow": 0.989
+          },
+          "file_sha256": "f9c10fe0eb4c097a18d57dd4322f3235654c15bcdc1a4543467ada70d88b74c7"
+        },
+        {
+          "id": "USW00014923",
+          "lat": 41.4481,
+          "lon": -90.5236,
+          "state": "IL",
+          "name": "MOLINE QUAD CITY INTL AP",
+          "distance_km": 7.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.999,
+            "rain": 1.0,
+            "snow": 1.0
+          },
+          "file_sha256": "0b64d10c1fa19c1f50a4db34b1597dc17768088572444af1c89be23b214bc6d7"
+        },
+        {
+          "id": "USC00132070",
+          "lat": 41.6119,
+          "lon": -90.5803,
+          "state": "IA",
+          "name": "DAVENPORT WFO",
+          "distance_km": 10.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.996,
+            "rain": 1.0,
+            "snow": 1.0
+          },
+          "file_sha256": "7427888573795d91d128cbc3befda94bd9823f164a95c2355dd484e495c395f2"
+        },
+        {
+          "id": "USW00094982",
+          "lat": 41.6117,
+          "lon": -90.5808,
+          "state": "IA",
+          "name": "DAVENPORT",
+          "distance_km": 10.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.996,
+            "rain": 0.997,
+            "snow": 0.969
+          },
+          "file_sha256": "cea2c345426957a170c2d515f789364a30eeb1f11057bf6d647dc11dce7e15af"
+        },
+        {
+          "id": "USC00134705",
+          "lat": 41.5747,
+          "lon": -90.4006,
+          "state": "IA",
+          "name": "LE CLAIRE L&D 14",
+          "distance_km": 15.4,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.987,
+            "rain": 0.985,
+            "snow": 0.0
+          },
+          "file_sha256": "40d7c3265b84153fc6ff8a9b4df1d7401d0e05a31fa01c494ff135328631f261"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USC00117391",
+          "name": "Rock Is L&D 15",
+          "lat": 41.5181,
+          "lon": -90.5647
+        },
+        {
+          "id": "USW00014923",
+          "name": "Moline Quad City Intl Ap",
+          "lat": 41.4481,
+          "lon": -90.5236
+        },
+        {
+          "id": "USC00132070",
+          "name": "Davenport Wfo",
+          "lat": 41.6119,
+          "lon": -90.5803
+        }
+      ],
+      "snow_station": "USW00014923",
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

@@ -60,4 +60,15 @@ backend/db-size-*.log
 backend/sample-photos/
 backend/demo-history.log
 backend/demo-switch-areas.log
+backend/demo-add-counties.log
 backend/sample-users-password.txt
+backend/storage-check.log
+backend/storage-move.log
+backend/demo-repair.log
+backend/sample-photos-rdd/
+backend/photos-download.log
+backend/photos-fill.log
+backend/storage-report.txt
+backend/daily-data.log
+backend/data-report.txt
+backend/storage-missing-keys.txt

@@ -1,0 +1,62 @@
+{
+  "area": "p_fffb026f9371",
+  "name": "Kankakee County Roadway Inspection - Downtown Kankakee",
+  "level": 1,
+  "schema": "p_fffb026f9371",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -87.872,
+    "min_lat": 41.1115,
+    "max_lon": -87.852,
+    "max_lat": 41.1285
+  },
+  "area_km2": 0.7,
+  "osm_extract": "2026-12-16T17:28:25Z",
+  "sections_before_boundary_cut": 709,
+  "km_before_boundary_cut": 62.6,
+  "weather": {
+    "stations": [],
+    "snow_station": null,
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 1,
+      "measured": [
+        {
+          "id": "USC00114603",
+          "lat": 41.135,
+          "lon": -87.8856,
+          "state": "IL",
+          "name": "KANKAKEE WWTP",
+          "distance_km": 1.3,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.975,
+            "rain": 0.845,
+            "snow": 0.833
+          },
+          "file_sha256": "c58350d1cd5b5ebd240b5788718ddae3184c9c54ef08871bd03479bc2b947946"
+        }
+      ],
+      "stations": [],
+      "snow_station": null,
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": false,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}

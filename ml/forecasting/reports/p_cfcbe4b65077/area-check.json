@@ -1,0 +1,130 @@
+{
+  "area": "p_cfcbe4b65077",
+  "name": "McLean County Roadway Condition Survey - Downtown Bloomington",
+  "level": 1,
+  "schema": "p_cfcbe4b65077",
+  "map_zone": "EPSG:26916",
+  "box": {
+    "min_lon": -89.005,
+    "min_lat": 40.476,
+    "max_lon": -88.985,
+    "max_lat": 40.493
+  },
+  "area_km2": 0.7,
+  "osm_extract": "2026-12-16T17:32:33Z",
+  "sections_before_boundary_cut": 649,
+  "km_before_boundary_cut": 59.3,
+  "weather": {
+    "stations": [
+      {
+        "id": "USW00054831",
+        "name": "Bloomington Normal Ap",
+        "lat": 40.4833,
+        "lon": -88.95
+      },
+      {
+        "id": "USC00116200",
+        "name": "Normal 4Ne",
+        "lat": 40.5492,
+        "lon": -88.9497
+      },
+      {
+        "id": "USC00111836",
+        "name": "Congerville 2Nw",
+        "lat": 40.6211,
+        "lon": -89.2414
+      }
+    ],
+    "snow_station": "USC00116200",
+    "choice": {
+      "rule": {
+        "max_distance_km": 30,
+        "min_complete_share": 0.9,
+        "years": 10,
+        "max_stations": 3,
+        "max_candidates": 8
+      },
+      "measured_from": "2016-01-01",
+      "measured_to": "2025-12-31",
+      "candidates_found": 3,
+      "measured": [
+        {
+          "id": "USW00054831",
+          "lat": 40.4833,
+          "lon": -88.95,
+          "state": "IL",
+          "name": "BLOOMINGTON NORMAL AP",
+          "distance_km": 3.0,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.987,
+            "rain": 0.967,
+            "snow": 0.01
+          },
+          "file_sha256": "3ec605168c89342a492252455602c44a067a0adf51c219a5215a605032b5107e"
+        },
+        {
+          "id": "USC00116200",
+          "lat": 40.5492,
+          "lon": -88.9497,
+          "state": "IL",
+          "name": "NORMAL 4NE",
+          "distance_km": 6.9,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.978,
+            "rain": 0.99,
+            "snow": 0.997
+          },
+          "file_sha256": "f4afea75badb142d732848f794e721b18490a20e684ed1d579bdb9e75545850a"
+        },
+        {
+          "id": "USC00111836",
+          "lat": 40.6211,
+          "lon": -89.2414,
+          "state": "IL",
+          "name": "CONGERVILLE 2NW",
+          "distance_km": 24.5,
+          "has_snow": true,
+          "share": {
+            "temperature": 0.99,
+            "rain": 0.993,
+            "snow": 0.926
+          },
+          "file_sha256": "a2d34c2f25eb363b1854a7dbfe9fb2c39ad09b8573c6c89ec9b4871810f95cfa"
+        }
+      ],
+      "stations": [
+        {
+          "id": "USW00054831",
+          "name": "Bloomington Normal Ap",
+          "lat": 40.4833,
+          "lon": -88.95
+        },
+        {
+          "id": "USC00116200",
+          "name": "Normal 4Ne",
+          "lat": 40.5492,
+          "lon": -88.9497
+        },
+        {
+          "id": "USC00111836",
+          "name": "Congerville 2Nw",
+          "lat": 40.6211,
+          "lon": -89.2414
+        }
+      ],
+      "snow_station": "USC00116200",
+      "chosen_at": "2026-12-16"
+    }
+  },
+  "layers": {
+    "pothole history (Level 2)": false,
+    "weather (freeze-thaw, rain, snow)": true,
+    "elevation (USGS, national)": true,
+    "flood zones (FEMA, national)": true,
+    "soil (USDA, national)": true,
+    "traffic counts": true,
+    "bus routes": false
+  }
+}
